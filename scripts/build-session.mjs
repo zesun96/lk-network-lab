@@ -17,14 +17,18 @@ const entry = existsSync(sdk)
 if (process.env.LIVEKIT_JS && !existsSync(sdk))
   throw Error("LIVEKIT_JS does not exist");
 await esbuild.build({
-  entryPoints: ["session/session.js"],
+  entryPoints: [
+    process.env.QA_PORTAL === "1" ? "session/qa.js" : "session/session.js",
+  ],
   bundle: true,
   format: "iife",
   target: "es2022",
   platform: "browser",
   minify: true,
-  legalComments: "external",
-  outfile: process.argv[2] || "dist/session.js",
+  legalComments: process.env.QA_PORTAL === "1" ? "eof" : "external",
+  outfile:
+    process.argv[2] ||
+    (process.env.QA_PORTAL === "1" ? "dist/qa.js" : "dist/session.js"),
   alias: { "livekit-client": entry, observer: resolve(observer, "sdk/dist") },
   nodePaths: [resolve(observer, "node_modules")],
   define: { "process.env.NODE_ENV": '"production"' },

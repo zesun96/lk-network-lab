@@ -37,7 +37,12 @@ function direction(dir, name, p, initial) {
     )
     .join("");
   return `<fieldset><legend>${initial ? name : checkbox("更新" + name, dir, active)}</legend>
- <div id="group-${dir}" ${active ? "" : "hidden"}><div class="grid four">${keys}</div>${checkbox("隔离这一路媒体", dir + "blocked", p?.blocked)}</div></fieldset>`;
+ <div id="group-${dir}" ${active ? "" : "hidden"}><div class="grid four">${keys}</div>${checkbox("隔离这一路媒体", dir + "blocked", p?.blocked)}
+ <details><summary>发送机会轨迹</summary>
+ <p class="sub">每行一个毫秒时间戳，每次可发送 1500 字节。使用轨迹时请将带宽填 0，队列时延仍生效。清空可移除轨迹。</p>
+ ${input("重复周期 ms，0 表示只播放一次", dir + "period", p?.opportunities?.periodMs || 0, numeric(0, 300000))}
+ <label>发送时间（毫秒）<textarea name="${dir}slots" spellcheck="false" rows="4">${esc(p?.opportunities?.timesMs?.join("\n") || "")}</textarea></label>
+ </details></div></fieldset>`;
 }
 function parseProfile(form, d) {
   const p = {};
@@ -46,6 +51,23 @@ function parseProfile(form, d) {
     if (n) p[k] = n;
   }
   if (form.has(d + "blocked")) p.blocked = true;
+  const slots = form.get(d + "slots")?.trim();
+  if (slots) {
+    if (p.kbps) throw Error("发送机会轨迹与固定带宽只能选择一种");
+    const timesMs = slots.split(/\s+/).map(Number);
+    if (
+      timesMs.length > 240000 ||
+      timesMs.some(
+        (x, i) =>
+          !Number.isSafeInteger(x) ||
+          x < 0 ||
+          x > 300000 ||
+          (i > 0 && x < timesMs[i - 1]),
+      )
+    )
+      throw Error("请填写递增的毫秒时间戳");
+    p.opportunities = { timesMs, periodMs: +form.get(d + "period") };
+  }
   return p;
 }
 const pairs = (list) => Object.fromEntries(list.map((x) => [x.id, x.id]));

@@ -1,0 +1,33 @@
+[Unit]
+Description=Private LiveKit QA trial
+After=lkq-kernel.socket
+
+[Service]
+Type=exec
+ExecStart=/opt/lkq-kernel/qa-kernel -uid @UID@
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+WorkingDirectory=/opt/lkq-kernel
+PrivateNetwork=yes
+PrivateMounts=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_NET_ADMIN CAP_NET_RAW CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_SYS_CHROOT CAP_KILL CAP_DAC_OVERRIDE
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6 AF_PACKET
+MemoryMax=2500M
+TasksMax=400
+RuntimeMaxSec=415
+TimeoutStopSec=5
+LimitNOFILE=16384
+UMask=0077
+KillMode=control-group

@@ -20,15 +20,16 @@ const MaxClients = 8
 const MaxChanges = 800
 
 type Profile struct {
-	Delay     int     `json:"delayMs,omitempty"`
-	Jitter    int     `json:"jitterMs,omitempty"`
-	Loss      float64 `json:"lossPct,omitempty"`
-	Burst     int     `json:"burstPackets,omitempty"`
-	Rate      int     `json:"kbps,omitempty"`
-	Queue     int     `json:"queueMs,omitempty"`
-	Reorder   float64 `json:"reorderPct,omitempty"`
-	Duplicate float64 `json:"duplicatePct,omitempty"`
-	Block     bool    `json:"blocked,omitempty"`
+	Opportunities *Opportunities `json:"opportunities,omitempty"`
+	Delay         int            `json:"delayMs,omitempty"`
+	Jitter        int            `json:"jitterMs,omitempty"`
+	Loss          float64        `json:"lossPct,omitempty"`
+	Burst         int            `json:"burstPackets,omitempty"`
+	Rate          int            `json:"kbps,omitempty"`
+	Queue         int            `json:"queueMs,omitempty"`
+	Reorder       float64        `json:"reorderPct,omitempty"`
+	Duplicate     float64        `json:"duplicatePct,omitempty"`
+	Block         bool           `json:"blocked,omitempty"`
 }
 
 type Link struct {
@@ -111,8 +112,11 @@ func Decode(data []byte) (Plan, error) {
 	return p, p.Validate()
 }
 
+// Valid checks bounds for a live link update as well as an offline scenario.
+func (p Profile) Valid() bool { return p.valid() }
+
 func (p Profile) valid() bool {
-	return p.Delay >= 0 && p.Delay <= 3000 && p.Jitter >= 0 && p.Jitter <= 1000 && p.Loss >= 0 && p.Loss <= 100 && p.Burst >= 0 && p.Burst <= 200 && p.Rate >= 0 && p.Rate <= 1000000 && p.Queue >= 0 && p.Queue <= 3000 && p.Reorder >= 0 && p.Reorder <= 100 && p.Duplicate >= 0 && p.Duplicate <= 50
+	return (p.Opportunities == nil || p.Rate == 0 && p.Opportunities.Validate() == nil) && p.Delay >= 0 && p.Delay <= 3000 && p.Jitter >= 0 && p.Jitter <= 1000 && p.Loss >= 0 && p.Loss <= 100 && p.Burst >= 0 && p.Burst <= 200 && p.Rate >= 0 && p.Rate <= 1000000 && p.Queue >= 0 && p.Queue <= 3000 && p.Reorder >= 0 && p.Reorder <= 100 && p.Duplicate >= 0 && p.Duplicate <= 50
 }
 
 var idPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
@@ -138,6 +142,9 @@ func (p Plan) Validate() error {
 	}
 	if len(p.Peers) < 2 || len(p.Peers) > MaxClients || len(p.Links) < 1 || len(p.Links) > 24 || len(p.Timeline) > MaxChanges {
 		return errors.New("need 2..8 clients, 1..24 links and at most 800 changes")
+	}
+	if p.opportunityCount() > MaxOpportunities {
+		return errors.New("too many delivery timestamps for one plan")
 	}
 	if r := p.Reference; r != nil {
 		if r.Step < 0 || r.Step > 5000 || r.Handoffs < 0 || r.Handoffs > MaxChanges || r.Duration < 1 || r.Duration > MaxDuration || r.Lead < 0 || r.Lead > p.Duration-r.Duration || len(r.Marks) > 512 || r.MissingMs < 0 || r.MissingMs > r.Duration || r.Points < 0 || r.Points > 12000 || r.HighRate < 0 || r.HighRate > r.Points || r.PeakLoss < 0 || r.PeakLoss > 100 || r.PeakRTT < 0 || r.PeakJitter < 0 || r.MaxFreeze < 0 || r.Recovery < 0 || r.Reconnects < 0 || r.Inferred < 0 || r.ExplicitOutages < 0 {

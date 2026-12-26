@@ -71,6 +71,14 @@ export const msg = (k) => (Object.hasOwn(events, k) ? events[k] : k);
 export const profile = (p) => {
   if (p?.blocked) return "隔离";
   const parts = [];
+  if (p?.opportunities)
+    parts.push(
+      p.opportunities.timesMs.length +
+        " 个发送机会" +
+        (p.opportunities.periodMs
+          ? " · 周期 " + p.opportunities.periodMs + " ms"
+          : " · 单次"),
+    );
   for (const [key, label, unit] of [
     ["delayMs", "延迟", " ms"],
     ["jitterMs", "抖动", " ms"],

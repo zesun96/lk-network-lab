@@ -19,6 +19,7 @@ func TestProcessHelper(t *testing.T) {
 		os.Stderr.WriteString("panic: do-not-forward")
 		os.Exit(2)
 	case "wait":
+		_, _ = os.Stdout.WriteString("ready")
 		time.Sleep(8 * time.Second)
 		os.Exit(0)
 	}
@@ -49,6 +50,7 @@ func TestExitReasonDoesNotPublishChildOutput(t *testing.T) {
 func TestStopOwnedProcessAndIsolateEnvironment(t *testing.T) {
 	t.Setenv("LIVEKIT_API_SECRET", "sandbox-test-value")
 	t.Setenv("OBSERVER_ADMIN_KEY", "sandbox-test-value")
+	t.Setenv("QA_WORKER_SECRET", "sandbox-test-value")
 	t.Setenv("GF_SECURITY_ADMIN_PASSWORD", "sandbox-test-value")
 	if slices.ContainsFunc(envWithoutSecrets(), func(x string) bool { return strings.Contains(x, "sandbox-test-value") }) {
 		t.Fatal("inherited a server credential")

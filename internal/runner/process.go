@@ -52,17 +52,37 @@ func launch(cmd *exec.Cmd) (*process, error) {
 			defer runtime.UnlockOSThread()
 		}
 		defer close(p.done)
-		err := cmd.Start()
-		started <- err
-		if err == nil {
-			cmd.Wait()
+		if err := cmd.Start(); err != nil {
+			started <- err
+			return
 		}
+		release, err := trackChild(cmd.Process)
+		if err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			started <- fmt.Errorf("could not supervise child process: %w", err)
+			return
+		}
+		defer release()
+		started <- nil
+		_ = cmd.Wait()
 	}()
 	if err := <-started; err != nil {
 		return nil, err
 	}
 	return p, nil
 }
+
+// StartFixture gives integration tests the same process isolation and
+// supervised cleanup as lab sessions. Always call the returned stop function.
+func StartFixture(cmd *exec.Cmd) (func(), error) {
+	p, err := launch(cmd)
+	if err != nil {
+		return nil, err
+	}
+	return p.close, nil
+}
+
 func (p *process) close() {
 	select {
 	case <-p.done:
@@ -77,7 +97,7 @@ func envWithoutSecrets(extra ...string) []string {
 	var env []string
 	for _, s := range os.Environ() {
 		k, _, _ := strings.Cut(s, "=")
-		if strings.HasPrefix(k, "LIVEKIT_") || strings.HasPrefix(k, "OBSERVER_") || strings.HasPrefix(k, "LAB_") || strings.HasPrefix(k, "CLICKHOUSE_") || strings.HasPrefix(k, "GF_") {
+		if strings.HasPrefix(k, "LIVEKIT_") || strings.HasPrefix(k, "OBSERVER_") || strings.HasPrefix(k, "LAB_") || strings.HasPrefix(k, "QA_") || strings.HasPrefix(k, "CLICKHOUSE_") || strings.HasPrefix(k, "GF_") {
 			continue
 		}
 		env = append(env, s)

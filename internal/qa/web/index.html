@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>通话测试 · LiveKit QA</title>
+    <link rel="stylesheet" href="/qa.css" />
+    <script defer src="/qa.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/"
+          ><b class="icon">∿</b> LiveKit <span>QA</span></a
+        >
+        <div class="bar">
+          <a id="manage" href="/admin" hidden>测试管理</a
+          ><button id="logout" class="quiet" hidden>退出登录</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="login" class="welcome" hidden>
+        <div class="intro">
+          <small>LIVEKIT · TEST ROOM</small>
+          <h1>通话测试</h1>
+          <p>
+            使用邀请链接或邀请码进入专用会议。入会后可标记卡顿、断线和音视频问题。
+          </p>
+          <div class="wave" aria-hidden="true"></div>
+        </div>
+        <form id="signin" class="card stack">
+          <h2>加入测试</h2>
+          <label
+            >显示名称<input
+              id="name"
+              maxlength="24"
+              placeholder="测试员或设备编号"
+              required
+          /></label>
+          <label
+            >一次性邀请码<input
+              id="code"
+              type="password"
+              autocomplete="off"
+              required
+          /></label>
+          <p class="muted">
+            测试会记录连接事件和媒体统计。请使用测试身份。摄像头和麦克风默认关闭。
+          </p>
+          <button type="submit" class="primary">验证邀请</button>
+        </form>
+      </section>
+      <section id="room" hidden>
+        <div class="title">
+          <div>
+            <small id="role"></small>
+            <h1 id="roomtitle">测试会议</h1>
+            <p id="identity"></p>
+          </div>
+          <strong id="state" class="pill">待加入</strong>
+        </div>
+        <div class="grid">
+          <div class="stack">
+            <div id="stage">
+              <div id="empty">
+                <b>等待视频</b>
+                <p>可使用合成画面测试，不需要摄像头。</p>
+              </div>
+              <div id="tiles"></div>
+            </div>
+            <section class="card">
+              <div class="stack" id="tunnel" hidden>
+                <strong>设备测试专网</strong>
+                <p>
+                  首次使用时下载个人配置，导入 WireGuard
+                  并启用，然后回到这里入会。仅测试媒体地址 10.78.0.1
+                  走隧道，信令、上报和日常网络保持原路径。
+                </p>
+                <button id="deviceConfig" type="button">
+                  生成或更换个人配置
+                </button>
+                <small
+                  >配置含私钥，请勿转发。再次生成会停用旧配置，测试结束后请删除。</small
+                >
+              </div>
+              <div class="actions" id="devices">
+                <select aria-label="视频来源" id="source">
+                  <option value="pattern">合成视频</option>
+                  <option value="camera">摄像头</option>
+                  <option value="none">不发视频</option>
+                </select>
+                <label class="check" id="audioLabel"
+                  ><input type="checkbox" id="audio" />打开麦克风</label
+                >
+                <label id="layoutLabel" class="check"
+                  >接收视频
+                  <select id="layout" aria-label="接收视频上限">
+                    <option value="1">1 路</option>
+                    <option value="4">4 路</option>
+                    <option value="9" selected>9 路</option>
+                    <option value="16">16 路</option>
+                  </select>
+                </label>
+                <label id="adaptiveLabel" class="check"
+                  ><input
+                    type="checkbox"
+                    id="adaptive"
+                  />按可见区域自适应</label
+                >
+                <button id="join" class="primary">进入会议</button>
+                <button id="mic" hidden>打开麦克风</button
+                ><button id="video" hidden>暂停视频</button
+                ><button id="sound" hidden>播放声音</button>
+                <button id="mark" class="primary" hidden>记录问题</button
+                ><button id="leave" class="danger" hidden>离开会议</button>
+              </div>
+              <p class="muted" id="note">
+                受控测试默认持续接收选定视频，优先显示测试人员。按可见区域自适应可能暂停屏幕外的视频。网络恢复后请确认待上传数量已归零。
+              </p>
+            </section>
+          </div>
+          <aside class="stack">
+            <section class="card stack">
+              <div class="bar">
+                <h2>网络条件</h2>
+                <span class="pill" id="mode"></span>
+              </div>
+              <p id="profile">等待连接</p>
+              <div id="effects" class="stack" hidden>
+                <label
+                  >测试场景<select id="condition">
+                    <option value="delay">双向延迟与抖动</option>
+                    <option value="loss">下行突发丢包 8%</option>
+                    <option value="limited">下行限速 360 kbps</option>
+                    <option value="reorder">下行乱序</option>
+                    <option value="media">下行媒体隔离</option>
+                    <option value="signal">信令中断</option>
+                    <option value="offline">媒体、信令和上报中断</option>
+                    <option value="switch">变更 UDP 源端口</option>
+                  </select></label
+                >
+                <label
+                  >持续秒数<input
+                    type="number"
+                    id="duration"
+                    min="1"
+                    max="60"
+                    value="8"
+                /></label>
+                <div class="actions">
+                  <button id="start" class="primary">开始模拟</button
+                  ><button id="reset">立即恢复</button>
+                </div>
+              </div>
+            </section>
+            <section class="card stack">
+              <h2>通话状态</h2>
+              <dl>
+                <dt>会议人数</dt>
+                <dd id="people">0</dd>
+                <dt>重连次数</dt>
+                <dd id="reconnects">0</dd>
+                <dt>待上传</dt>
+                <dd id="queued">0</dd>
+                <dt>丢弃 / 存储异常</dt>
+                <dd id="loss">0 / 0</dd>
+              </dl>
+              <button id="flush" class="quiet">补传待发送记录</button>
+            </section>
+          </aside>
+        </div>
+        <section class="card">
+          <h2>测试事件</h2>
+          <ol id="log" class="history"></ol>
+        </section>
+      </section>
+      <div id="message" class="toast" role="status" hidden></div>
+    </main>
+  </body>
+</html>

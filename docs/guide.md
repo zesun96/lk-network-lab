@@ -2,9 +2,11 @@
 
 [Home](../README.md) · [简体中文](guide.zh-CN.md) · [Network design (Chinese)](architecture.zh-CN.md) · [Multi-room validation (Chinese)](capacity-check.zh-CN.md)
 
+Use the [QA portal](qa.md) for real testers, larger rooms, background publishers and Linux kernel experiments. This guide covers the standalone browser runner.
+
 ## Build
 
-Use Go 1.26, Node.js 22, a local LiveKit server executable, the adjacent `lk-media-observer` checkout and a browser with headless WebRTC support. The verified layout has `lk-network-lab`, `lk-media-observer`, `client-sdk-js` and `others/livekit-server` in the same workspace. The lab reuses the observer's installed esbuild and SDK. No npm install is needed inside the lab.
+Use Go 1.26.12, Node.js 22, a local LiveKit server executable, the adjacent `lk-media-observer` checkout and a browser with headless WebRTC support. The verified layout has `lk-network-lab`, `lk-media-observer`, `client-sdk-js` and `others/livekit-server` in the same workspace. The lab reuses the observer's installed esbuild and SDK. No npm install is needed inside the lab. On Windows the runner assigns each test process to a private job object so the child processes exit if the runner fails. On Linux it uses a process group and a parent death signal.
 
 ```sh
 cd ../lk-media-observer
@@ -40,7 +42,7 @@ The service rejects byte-identical pairs. It hashes the SFU and session files at
 
 ## Replay from the observer
 
-Enable `recorder` for selected clients using observer SDK 1.3.0. Put the following inside the existing `observeRoom` options. Keep offline persistence enabled to protect triggered samples during connectivity failures.
+Enable `recorder` for selected clients using observer SDK 1.3.0 or later. Put the following inside the existing `observeRoom` options. Keep offline persistence enabled to protect triggered samples during connectivity failures.
 
 ```ts
 recorder: { intervalMs: 500, beforeMs: 60000, afterMs: 30000, maxTracks: 2 },

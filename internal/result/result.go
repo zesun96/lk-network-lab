@@ -142,7 +142,7 @@ func (r *Run) Compute() {
 			}
 		}
 		for _, count := range w.Traffic.Links {
-			r.Dropped += count.Lost + count.Blocked + count.Overflow
+			r.Dropped += count.Lost + count.Blocked + count.Overflow + count.Exhausted
 		}
 	}
 	for _, p := range r.Plan.Peers {

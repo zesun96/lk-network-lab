@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>测试管理 · LiveKit QA</title>
+    <link rel="stylesheet" href="/qa.css" />
+    <script defer src="/operator.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/admin"
+          ><b class="icon">∿</b> LiveKit <span>QA</span></a
+        >
+        <nav class="actions">
+          <a href="/">测试入口</a
+          ><a href="/observer/" id="reports" hidden>会议观测 ↗</a
+          ><a href="/lab/" id="lab" hidden>重测实验室 ↗</a>
+          <button class="quiet" id="logout" hidden>退出</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="login" class="welcome" hidden>
+        <div class="intro">
+          <small>TEST OPERATIONS</small>
+          <h1>测试管理</h1>
+          <p>管理测试房间、网络条件与入会任务。此入口仅供授权工作站使用。</p>
+          <div class="wave"></div>
+        </div>
+        <form id="signin" class="card stack">
+          <h2>工作站登录</h2>
+          <label
+            >管理密钥<input
+              id="key"
+              type="password"
+              autocomplete="current-password"
+              required /></label
+          ><button class="primary" type="submit">进入控制台</button>
+        </form>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="title">
+          <div>
+            <small>TEST OPERATIONS</small>
+            <h1>测试管理</h1>
+          </div>
+          <div id="online" class="pill">正在同步</div>
+        </div>
+        <div class="tabs actions">
+          <button data-tab="members" class="active">测试人员</button
+          ><button data-tab="load">批量入会</button
+          ><button data-tab="kernel">Linux 网络</button
+          ><button data-tab="timeline">操作记录</button>
+        </div>
+        <section id="members">
+          <div class="grid narrow">
+            <form id="invite" class="card stack">
+              <h2>创建邀请</h2>
+              <label
+                >房间名<input
+                  name="room"
+                  value="qa-daily"
+                  pattern="qa-[a-z0-9_\-]{1,29}"
+                  required
+              /></label>
+              <label
+                >构建版本（可选）<input
+                  name="build"
+                  maxlength="64"
+                  pattern="[a-zA-Z0-9._+\-]{1,64}"
+                  placeholder="例如 rn-2.4.1+82"
+              /></label>
+              <div class="pair">
+                <label
+                  >人数<input
+                    type="number"
+                    name="seats"
+                    value="2"
+                    min="1"
+                    max="32"
+                    required
+                /></label>
+                <label
+                  >有效分钟<input
+                    type="number"
+                    name="minutes"
+                    value="120"
+                    min="5"
+                    max="1440"
+                    required
+                /></label>
+              </div>
+              <label
+                >角色<select name="role">
+                  <option value="duplex">双向通话</option>
+                  <option value="publisher">只发布</option>
+                  <option value="subscriber">只订阅</option>
+                </select></label
+              >
+              <label
+                >媒体路径<select name="mode">
+                  <option value="relay">独立弱网中继</option>
+                  <option value="direct">常规直连</option>
+                  <option value="group">共享房间出口</option>
+                  <option id="deviceNetwork" value="vpn" disabled>
+                    WireGuard 设备专网
+                  </option>
+                </select></label
+              >
+              <button class="primary" type="submit">生成一次性邀请</button>
+              <div id="codes" class="stack"></div>
+            </form>
+            <div class="stack">
+              <section class="card">
+                <h2>授权与连接</h2>
+                <p>
+                  每条邀请只兑换一次。选中活动会话可控制网络，续发后原登录失效。
+                </p>
+                <div class="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>身份 / 房间</th>
+                        <th>路径</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="people"></tbody>
+                  </table>
+                </div>
+                <details>
+                  <summary>查看过期或撤销的授权</summary>
+                  <div class="scroll">
+                    <table>
+                      <tbody id="expired"></tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+              <form id="control" class="card stack" hidden>
+                <h2>控制网络</h2>
+                <output id="picked"></output>
+                <div id="pathstats" class="muted"></div>
+                <div class="pair">
+                  <label
+                    >范围<select name="shared" id="scope">
+                      <option value="no">选中会话</option>
+                      <option value="yes">同房共享出口</option>
+                    </select></label
+                  >
+                  <label
+                    >持续秒数<input
+                      type="number"
+                      name="seconds"
+                      min="1"
+                      max="300"
+                      value="15"
+                  /></label>
+                </div>
+                <label
+                  >条件<select name="name" id="controlName">
+                    <option value="custom">自定义双向损伤</option>
+                    <option value="loss">突发丢包</option>
+                    <option value="delay">延迟抖动</option>
+                    <option value="media">中断下行</option>
+                    <option value="signal">中断信令</option>
+                    <option value="offline">中断信令、媒体和上报</option>
+                    <option value="switch">更换 UDP 端口</option>
+                    <option value="trace">从单人现场拟合</option>
+                    <option value="slots">按发送机会重放</option>
+                  </select></label
+                >
+                <div class="pair" id="directions"></div>
+                <section class="stack" id="slotFiles" hidden>
+                  <p>
+                    每行一个毫秒时间戳，每个机会发送 1500
+                    字节。至少上传一个方向，留空的方向不限速。
+                  </p>
+                  <label>上行轨迹<input type="file" id="upFile" /></label>
+                  <label>下行轨迹<input type="file" id="downFile" /></label>
+                  <label
+                    >周期 ms（0 为单次）<input
+                      type="number"
+                      id="period"
+                      min="0"
+                      max="300000"
+                      value="0"
+                  /></label>
+                  <label
+                    >排队上限 ms<input
+                      type="number"
+                      id="queue"
+                      min="1"
+                      max="3000"
+                      value="250"
+                  /></label>
+                </section>
+                <div hidden id="traceLabel" class="stack">
+                  <label
+                    >选择脱敏 lk-trace-v1 文件<input
+                      type="file"
+                      accept=".json"
+                      id="trace"
+                  /></label>
+                  <label
+                    ><input type="checkbox" name="handoffs" /> 换网时重新绑定
+                    UDP 端口</label
+                  >
+                  <label
+                    ><input type="checkbox" name="estimateInterruptions" />
+                    根据重连记录估算中断</label
+                  >
+                  <label
+                    ><input type="checkbox" name="estimateRate" />
+                    根据可用带宽估算限速</label
+                  >
+                  <p>
+                    时长由现场窗口决定。未勾选的推断不会施加，采样空白会保留为未知。
+                  </p>
+                </div>
+                <div class="actions">
+                  <button class="primary">施加条件</button
+                  ><button type="button" id="restore">立即恢复</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+        <section id="load" hidden>
+          <div class="grid narrow">
+            <form class="card stack" id="batch">
+              <h2>入会任务</h2>
+              <label
+                >模板<select id="preset">
+                  <option value="small">小规模冒烟测试</option>
+                  <option value="many">300 个双人房</option>
+                  <option value="large">300 人直播</option>
+                  <option value="stage">300 人会议 · 4 路</option>
+                  <option value="grid">互动会议 · 9 路</option>
+                </select></label
+              >
+              <div class="pair" id="loadfields"></div>
+              <label
+                >现有 QA 房间（可选）<input
+                  name="room"
+                  placeholder="留空将自动创建独立房间"
+              /></label>
+              <button class="primary">启动批量入会</button>
+            </form>
+            <section class="card stack">
+              <small>LOAD PROFILE</small>
+              <h2 id="estimate"></h2>
+              <p>
+                每个发布端发送一路 320 × 180 合成 VP8 视频，目标 120
+                kbps。只统计实际收流，首包时间不代表浏览器首帧。
+              </p>
+              <p>
+                在真人房间添加背景负载时，机器人只订阅同任务发布者。测试端会收到新的发布轨道，建议从小规模逐级增加。
+              </p>
+              <div id="live" class="stats"></div>
+            </section>
+          </div>
+        </section>
+        <section id="kernel" hidden>
+          <div class="grid narrow">
+            <form class="card stack" id="isolate">
+              <h2>独立网络实验</h2>
+              <label>场景<select id="scenarios"></select></label>
+              <label
+                >或选择已有文件<input
+                  type="file"
+                  accept=".json"
+                  id="scenarioFile"
+              /></label>
+              <label
+                >媒体路径<select id="transport">
+                  <option value="udp">ICE / UDP</option>
+                  <option value="tcp">强制 ICE / TCP</option>
+                  <option value="fallback">拒绝 UDP，验证 TCP 回退</option>
+                </select></label
+              >
+              <label
+                >下行校准流（每个订阅端 kbps）<input
+                  type="number"
+                  id="probe"
+                  value="0"
+                  min="0"
+                  max="4000"
+              /></label>
+              <small
+                >填 0 关闭。UDP 模式可加 64 到 4000 kbps
+                的编号包，测量队列、乱序、重复和 RTT。仅用于隔离实验。</small
+              >
+              <label class="check"
+                ><input type="checkbox" id="nat" checked />启用独立 NAT
+                网关</label
+              >
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  id="approx"
+                />允许用相关丢包近似固定突发</label
+              >
+              <button type="button" id="compile">检查拓扑</button>
+              <button class="primary">在隔离空间运行</button>
+              <p class="muted" id="kernelState"></p>
+            </form>
+            <div class="card stack">
+              <h2>路径与队列</h2>
+              <p>
+                浏览器实验室可以编辑并导出场景。这里使用 Go 客户端、独立 Linux
+                网络栈与真实 SFU，测量 RTP 包间隔。退出后回收整套网络。
+              </p>
+              <div id="topology"></div>
+            </div>
+          </div>
+        </section>
+        <section id="jobs" class="card" hidden>
+          <div class="bar">
+            <h2>任务记录</h2>
+            <button id="cancel" class="danger" hidden>停止当前任务</button>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>任务 / 时间</th>
+                  <th>类型</th>
+                  <th>状态</th>
+                  <th>摘要</th>
+                  <th>报告</th>
+                </tr>
+              </thead>
+              <tbody id="tasks"></tbody>
+            </table>
+          </div>
+          <div id="detail"></div>
+        </section>
+        <section id="timeline" class="card stack" hidden>
+          <h2>真人网络测试</h2>
+          <p>
+            保留最近 128
+            次测试。点击房间查看该时段的诊断，下载报告检查计划、实测时间与丢包计数。重新施加时请先确认目标。
+          </p>
+          <label>重测到<select id="retryTarget"></select></label>
+          <div id="trials"></div>
+          <h2>最近操作</h2>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>身份</th>
+                  <th>动作</th>
+                  <th>目标</th>
+                  <th>备注</th>
+                </tr>
+              </thead>
+              <tbody id="history"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+      <div id="message" class="toast" hidden role="status"></div>
+    </main>
+  </body>
+</html>

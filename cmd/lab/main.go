@@ -31,6 +31,7 @@ const usage = `Usage: lab COMMAND [flags]
   presets    List presets, or export one with -preset N
   validate   Check a plan and show its comparison fingerprint
   derive     Fit a plan to a trace, a trial or selected JSONL logs
+  slots      Import per-direction packet delivery times into a scenario
   run        Run one trial with a preset or -plan path
   compare    Compare JSON results from the same scenario
 
@@ -79,6 +80,8 @@ func execute(ctx context.Context, args []string) error {
 		}
 		fmt.Println(p.Fingerprint())
 		return nil
+	case "slots":
+		return slots(flags, args[1:])
 	case "derive":
 		return derive(flags, args[1:])
 	case "run":

@@ -9,6 +9,6 @@ node scripts/build-session.mjs
 go run ./cmd/lab serve
 ```
 
-Open [the lab](http://127.0.0.1:18791/). All test media stays on loopback.
+Open [the local lab](http://127.0.0.1:18791/). The optional [LAN portal](docs/qa.md) adds tester access, multi-room load tests and Linux network isolation.
 
-[Setup and replay](docs/guide.md) · [简体中文](docs/guide.zh-CN.md)
+[Setup and replay](docs/guide.md) · [Chinese guide](docs/guide.zh-CN.md) · [Architecture and validation](docs/architecture.zh-CN.md)

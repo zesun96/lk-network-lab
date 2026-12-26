@@ -1,8 +1,16 @@
 # LiveKit 网络实验室
 
-[项目首页](../README.md) · [英文指南](guide.md) · [接口与参数](operations.md) · [实测记录](validation.zh-CN.md) · [架构与后续设计](architecture.zh-CN.md) · [多人入会验证](capacity-check.zh-CN.md)
+[项目首页](../README.md) · [英文指南](guide.md) · [接口与参数](operations.md) · [实测记录](validation.zh-CN.md) · [架构与实施状态](architecture.zh-CN.md) · [多人入会验证](capacity-check.zh-CN.md)
 
 用一间独立的 LiveKit 测试会议，重现某个客户端经历的网络条件。实验室在真实的浏览器和 SFU 之间调度加密的 UDP 数据包。信令由单独的 TCP 代理控制。可以观察同一次故障是否导致 SDK 重连、收不到视频、NACK 增长或 SFU 重传。
+
+要给测试人员发邀请、加入背景用户或在 300 间房批量入会，见[日常测试与压测](qa-network.zh-CN.md)。要验证内核 NAT、ICE/TCP 与带宽共享，见[Linux 隔离实验](linux-topology.zh-CN.md)。下文只介绍可以独立运行的浏览器实验室。
+
+## 构建环境
+
+实验室 `go.mod` 指定 Go 1.26.12。构建脚本也用同一工具链编译 QA 采集器和 LiveKit 的临时构建。Go SDK v2.18.1 与本模块的 `livekit/protocol` v1.50.1 搭配使用。观测端保留自己的协议依赖，直接沿用其版本会导致该 SDK 的 SIP 返回类型编译错误。安装与命令见[构建说明](guide.md#build)。
+
+Windows 将测试 SFU 和实验室的子进程加入各自的 Job Object。管理进程退出时关闭任务句柄，系统会回收本次测试的进程。Linux 使用独立进程组和父进程退出信号。
 
 ## 快速试用
 
@@ -16,7 +24,7 @@
 
 ## 从客户现场开始
 
-在观测 SDK 1.3.0 的 `observeRoom` 选项中，为需要诊断的会话加入以下配置。新旧客户端都可以使用常规的媒体采样或服务端统计生成场景。
+在观测 SDK 1.3.0 及以上版本的 `observeRoom` 选项中，为需要诊断的会话加入以下配置。新旧客户端都可以使用常规的媒体采样或服务端统计生成场景。
 
 ```ts
 recorder: { intervalMs: 500, beforeMs: 60000, afterMs: 30000, maxTracks: 2 },
@@ -98,6 +106,18 @@ curl -fsS http://127.0.0.1:18791/api/status
 ```
 
 安装脚本要求同一用户已部署 `~/lk-media-observer`、已安装 Firefox，并在 `~/lk-media-observer/bin/livekit-observed` 提供实验用 SFU。使用独立的暂存目录运行安装脚本。旧程序和页面入口会备份到 `~/lk-network-lab/backups`，更新时会重启实验与采集服务。服务单批串行运行，停止会保留已完成的轮次。`state/runs` 最多保留 60 份或 256 MiB 报告，重启后可继续读取。报告涉及自定义名称和运行时间，分享前请检查内容。
+
+## 按包长和发送机会回放
+
+已经有分方向的毫秒发送时刻时可以直接导入，避免把这些时刻重新平均成固定带宽。每行一个非负整数，同一毫秒可重复。每个时刻有 1,500 字节预算，小包可以共享同一时刻，大包等到最后一个所需的机会才可发出。空闲时不能把之前的信用带到未来。此格式借鉴 [Mahimahi mm-link](https://manpages.debian.org/testing/mahimahi/mm-link.1.en.html)。它不能从 getStats 还原未采集的逐包轨迹。
+
+```sh
+go run ./cmd/lab slots -up examples/uplink.trace -down examples/downlink.trace -period-ms 1000 -queue-ms 250 -out slots.json
+go run ./cmd/lab validate -plan slots.json
+go run ./cmd/lab run -plan slots.json
+```
+
+默认作用于双人场景的 `wifi`。用 `-plan` 和 `-link` 指定已有场景与链路，`-duration-ms` 设置整轮时长。`period-ms=0` 只跑一次，预算耗尽后该方向不能继续发包。循环周期不得小于末尾时间戳，最长 300,000 ms。全场最多 240,000 个时刻。同一方向不能再填固定带宽。超过排队预算计入 `overflow`，没有后续发送机会计入 `exhausted`，`scheduledBytes` 是已获预算的字节数，可能包含尚未实际发出的包。要验证恢复，在时间线末尾追加 `{}` 清除条件并延长场景。
 
 ## 命令行与原始日志
 

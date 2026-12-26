@@ -2,6 +2,8 @@
 
 [Guide](guide.md) · [中文](guide.zh-CN.md)
 
+This guide covers the loopback browser runner. See [QA operations](qa.md) for LAN testers, load jobs and the optional kernel executor.
+
 ## Scenario version 1
 
 Export the first preset with `bin/lab presets -preset 0 -out loss.json`. `bin/lab validate -plan loss.json` validates it and prints its comparison fingerprint. To list every preset, omit `-preset`. Use `-` for JSON on standard input and output where applicable.
@@ -66,6 +68,14 @@ The trusted observer forwards `/lab/` to the management service. All routes belo
 
 A private directory at `state/runs` holds completed reports across restarts, bounded to the newest 60 or 256 MiB. Use a dedicated directory. Atomic file replacement protects completed runs. Interrupted runs are discarded. A run keeps at most 100,000 telemetry rows. Truncation is flagged and disables refitting. Review any names you type before sharing an export.
 
+The Go scheduler also accepts [Mahimahi-style delivery timestamps](https://manpages.debian.org/testing/mahimahi/mm-link.1.en.html). One integer millisecond per line grants 1,500 bytes. Equal timestamps are valid. Unused past capacity expires. A packet spanning slots departs at the last required slot. Use `opportunities: {timesMs: [2, 6, 6, 10], periodMs: 10}` instead of a fixed `kbps` value on that direction. Period zero plays once. Queuing beyond the budget increments `overflow`, and exhausting a finite trace increments `exhausted`. Across the scenario up to 240,000 slots are accepted. The Linux kernel backend rejects this queue type.
+
+```sh
+bin/lab slots -up examples/uplink.trace -down examples/downlink.trace -period-ms 1000 -out slots.json
+bin/lab validate -plan slots.json
+bin/lab run -plan slots.json
+```
+
 The headless browser uses a local authenticated [Pion TURN](https://github.com/pion/turn) relay. Both endpoints of the relay path are on IPv4 loopback. Each allocation can communicate only with the temporary SFU's UDP port. Delays are scheduled per hop. Loss, queue overflow and partition counters count modeled drops. Signaling is a separate TCP proxy with a hard disconnect switch. This is a virtual path inside the lab. It does not require network namespaces, root access or host firewall changes.
 
 Frame counts combine all received videos per test participant. The longest gap includes the unfinished interval at the end. The browser reports video callbacks when available, with a decoded-frame fallback sampled around every 200 ms. Final media requires a connected receiver with a recent frame within one second. A short interruption of one track can be hidden by another active track. NACK and PLI come from normal client samples. Downstream RTX comes from SFU reports timestamped inside the measurement window and may miss a partial final batch. An RTX value of zero with no SFU measurements is inconclusive. Percentiles use the nearest rank of each run's worst event. A run with no recovered reconnect contributes no recovery latency.
@@ -88,7 +98,7 @@ systemctl --user is-active lkn-lab lko-collector
 curl -fsS http://127.0.0.1:18791/api/status
 ```
 
-The script preserves previous artifacts under `~/lk-network-lab/backups`, enables `lkn-lab` and sets `OBSERVER_LAB=http://127.0.0.1:18791` in a user drop-in for `lko-collector`. It restarts both services and checks readiness. The observer's LAN listener remains the only remote entry point. The trusted workstation uses `http://SERVER:8790/lab/`. The loopback listener assumes a trusted local OS account. IP-based access control and plain HTTP require a private network. Use authenticated TLS access on untrusted networks.
+The script preserves previous artifacts under `~/lk-network-lab/backups`, enables `lkn-lab` and sets `OBSERVER_LAB=http://127.0.0.1:18791` in a user drop-in for `lko-collector`. It restarts both services and checks readiness. This installer exposes the lab through the existing observer. A separately installed QA portal can also proxy this lab for authenticated operators. The trusted workstation uses `http://SERVER:8790/lab/`. The loopback listener assumes a trusted local OS account. IP-based access control and plain HTTP require a private network. Use authenticated TLS access on untrusted networks.
 
 For a Windows archive, build both executables with `.exe` extensions and pass `--windows`. Start the console manually as described in the guide. The Linux installer is only for Linux.
 

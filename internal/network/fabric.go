@@ -14,6 +14,8 @@ import (
 )
 
 type Counters struct {
+	Scheduled  int64 `json:"scheduledBytes,omitempty"`
+	Exhausted  int64 `json:"exhausted,omitempty"`
 	Packets    int64 `json:"packets"`
 	Bytes      int64 `json:"bytes"`
 	Lost       int64 `json:"lost"`
@@ -31,11 +33,16 @@ type lane struct {
 	profile   scenario.Profile
 	random    *rand.Rand
 	next      time.Time
+	origin    time.Time
+	used      int64
 	burstLeft int
 	count     Counters
 }
 
-func (l *lane) change(p scenario.Profile) {
+func (l *lane) change(p scenario.Profile) { l.changeAt(p, time.Now()) }
+func (l *lane) changeAt(p scenario.Profile, now time.Time) {
+	l.origin = now
+	l.used = 0
 	if p.Block || p.Rate != l.profile.Rate {
 		l.next = time.Time{}
 	}
@@ -74,6 +81,13 @@ func (l *lane) departure(now time.Time, size int) (time.Time, bool) {
 	if l.drop() {
 		l.count.Lost++
 		return now, false
+	}
+	if p.Opportunities != nil {
+		at, ok := l.reserve(now, size)
+		if !ok {
+			return now, false
+		}
+		now = at
 	}
 	if p.Rate > 0 {
 		maxQueue := time.Duration(p.Queue) * ms
@@ -165,11 +179,12 @@ func (f *Fabric) Start(p scenario.Plan) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.counts = map[string]Counters{}
+	now := time.Now()
 	for _, l := range p.Links {
 		for dir, profile := range map[string]scenario.Profile{"up": l.Up, "down": l.Down} {
 			lane := f.lanes[l.ID+"/"+dir]
 			lane.count = Counters{}
-			lane.change(profile)
+			lane.changeAt(profile, now)
 		}
 		f.signals[l.ID] = l.Signal
 	}
@@ -179,11 +194,12 @@ func (f *Fabric) Apply(c scenario.Change) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if c.Link != "" {
+		now := time.Now()
 		for dir, p := range map[string]*scenario.Profile{"up": c.Up, "down": c.Down} {
 			if p == nil {
 				continue
 			}
-			f.lanes[c.Link+"/"+dir].change(*p)
+			f.lanes[c.Link+"/"+dir].changeAt(*p, now)
 			if p.Block {
 				for peer, path := range f.paths {
 					if slices.Contains(path, c.Link) {
@@ -203,6 +219,40 @@ func (f *Fabric) Apply(c scenario.Change) {
 			f.paths[c.Peer] = slices.Clone(c.Path)
 		}
 	}
+}
+
+// RestoreLink drops queued packets from the expired QA condition. Counters
+// survive restoration so the report includes the condition's final totals.
+func (f *Fabric) RestoreLink(link string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.signals[link] = false
+	for _, dir := range []string{"up", "down"} {
+		l := f.lanes[link+"/"+dir]
+		l.change(scenario.Profile{})
+		l.next = time.Time{}
+	}
+	f.q = slices.DeleteFunc(f.q, func(p packet) bool { return slices.Contains(f.paths[p.peer], link) })
+	heap.Init(&f.q)
+}
+
+// ResetPeer retires one reused QA slot without disturbing its shared branch.
+func (f *Fabric) ResetPeer(peer, link string, path []string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.paths[peer] = slices.Clone(path)
+	f.signals[link] = false
+	for _, dir := range []string{"up", "down"} {
+		k := peer + "/" + dir
+		f.generation[k]++
+		delete(f.counts, k)
+		l := f.lanes[link+"/"+dir]
+		l.change(scenario.Profile{})
+		l.next = time.Time{}
+		l.count = Counters{}
+	}
+	f.q = slices.DeleteFunc(f.q, func(p packet) bool { return p.peer == peer })
+	heap.Init(&f.q)
 }
 
 func (f *Fabric) SignalBlocked(id string) bool {
