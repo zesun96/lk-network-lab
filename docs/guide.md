@@ -1,6 +1,6 @@
 # LiveKit Network Lab
 
-[Home](../README.md) · [简体中文](guide.zh-CN.md)
+[Home](../README.md) · [简体中文](guide.zh-CN.md) · [Network design (Chinese)](architecture.zh-CN.md) · [Multi-room validation (Chinese)](capacity-check.zh-CN.md)
 
 ## Build
 

@@ -1,6 +1,6 @@
 # LiveKit 网络实验室
 
-[项目首页](../README.md) · [英文指南](guide.md) · [接口与参数](operations.md) · [实测记录](validation.zh-CN.md)
+[项目首页](../README.md) · [英文指南](guide.md) · [接口与参数](operations.md) · [实测记录](validation.zh-CN.md) · [架构与后续设计](architecture.zh-CN.md) · [多人入会验证](capacity-check.zh-CN.md)
 
 用一间独立的 LiveKit 测试会议，重现某个客户端经历的网络条件。实验室在真实的浏览器和 SFU 之间调度加密的 UDP 数据包。信令由单独的 TCP 代理控制。可以观察同一次故障是否导致 SDK 重连、收不到视频、NACK 增长或 SFU 重传。
 

@@ -1,0 +1,157 @@
+{
+  "format": "lk-trace-v1",
+  "durationMs": 95000,
+  "partial": false,
+  "rows": [
+    {
+      "at": 19901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4016,
+      "bytes": 68743,
+      "packets": 73,
+      "rtt": 3,
+      "jitter": 2.1
+    },
+    {
+      "at": 24901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 75989,
+      "packets": 81,
+      "rtt": 3
+    },
+    {
+      "at": 29901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 79857,
+      "packets": 83,
+      "rtt": 3
+    },
+    {
+      "at": 34901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 77476,
+      "packets": 85,
+      "rtt": 5
+    },
+    {
+      "at": 39901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 75144,
+      "packets": 78,
+      "rtt": 1
+    },
+    {
+      "at": 44901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 80131,
+      "packets": 85,
+      "rtt": 1
+    },
+    {
+      "at": 49901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 76876,
+      "packets": 82,
+      "rtt": 1
+    },
+    {
+      "at": 54901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 78211,
+      "packets": 81,
+      "rtt": 1
+    },
+    {
+      "at": 59901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 77953,
+      "packets": 85,
+      "rtt": 1
+    },
+    {
+      "at": 64901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 76070,
+      "packets": 81,
+      "rtt": 1
+    },
+    {
+      "at": 69901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 79899,
+      "packets": 83,
+      "rtt": 1
+    },
+    {
+      "at": 74901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 77476,
+      "packets": 85,
+      "rtt": 1
+    },
+    {
+      "at": 79901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 5000,
+      "bytes": 75144,
+      "packets": 78,
+      "rtt": 1
+    },
+    {
+      "at": 84901,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 4999,
+      "bytes": 40198,
+      "packets": 45,
+      "rtt": 1
+    },
+    {
+      "at": 87666,
+      "kind": "sample",
+      "origin": "sfu",
+      "dir": "down",
+      "duration": 2765,
+      "bytes": 282,
+      "packets": 6
+    }
+  ]
+}
