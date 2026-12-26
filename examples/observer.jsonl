@@ -1,0 +1,7 @@
+{"id":"1","room":"RM_test","peer":"PA_test","joinId":"J_test","at":1700000003000,"kind":"sample","origin":"client","dir":"down","duration":3000,"packets":210,"rtt":38,"jitter":4}
+{"id":"2","room":"RM_test","peer":"PA_test","joinId":"J_test","at":1700000005000,"kind":"sample","origin":"client","dir":"down","duration":2000,"packets":90,"lost":10,"rtt":205,"jitter":30}
+{"id":"3","room":"RM_test","peer":"PA_test","joinId":"J_test","at":1700000006000,"kind":"network","origin":"client","reason":"offline"}
+{"id":"4","room":"RM_test","peer":"PA_test","joinId":"J_test","at":1700000006450,"kind":"signalReconnecting","origin":"client"}
+{"id":"5","room":"RM_test","peer":"PA_test","joinId":"J_test","at":1700000010500,"kind":"network","origin":"client","reason":"online"}
+{"id":"6","room":"RM_test","peer":"PA_test2","joinId":"J_test","at":1700000014350,"kind":"reconnected","origin":"client","duration":7900}
+{"id":"7","room":"RM_test","peer":"PA_test2","joinId":"J_test","at":1700000018500,"kind":"sample","origin":"client","dir":"down","duration":4000,"packets":155,"rtt":41,"jitter":2}

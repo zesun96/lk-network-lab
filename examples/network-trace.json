@@ -1,0 +1,147 @@
+{
+  "format": "lk-trace-v1",
+  "durationMs": 25000,
+  "partial": false,
+  "rows": [
+    {
+      "at": 0,
+      "kind": "network",
+      "origin": "client",
+      "reason": "wifi"
+    },
+    {
+      "at": 3000,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 3000,
+      "dir": "up",
+      "packets": 160,
+      "rtt": 36,
+      "jitter": 2
+    },
+    {
+      "at": 3000,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 3000,
+      "dir": "down",
+      "packets": 220,
+      "rtt": 38,
+      "jitter": 3
+    },
+    {
+      "at": 5500,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 2500,
+      "dir": "down",
+      "packets": 128,
+      "lost": 6,
+      "rtt": 94,
+      "jitter": 12,
+      "nacks": 5
+    },
+    {
+      "at": 6000,
+      "kind": "networkTrace",
+      "origin": "client",
+      "duration": 500,
+      "dir": "down",
+      "packets": 36,
+      "lost": 3,
+      "rtt": 182,
+      "jitter": 29,
+      "nacks": 7,
+      "detail": {
+        "bufferMs": 73,
+        "decoded": 3,
+        "freezeMs": 0,
+        "availableKbps": 456
+      }
+    },
+    {
+      "at": 6500,
+      "kind": "networkTrace",
+      "origin": "client",
+      "duration": 500,
+      "dir": "down",
+      "packets": 33,
+      "lost": 7,
+      "rtt": 343,
+      "jitter": 55,
+      "nacks": 14,
+      "detail": {
+        "bufferMs": 118,
+        "decoded": 1,
+        "freezeMs": 410,
+        "availableKbps": 214
+      }
+    },
+    {
+      "at": 6800,
+      "kind": "network",
+      "origin": "client",
+      "reason": "offline"
+    },
+    {
+      "at": 7150,
+      "kind": "signalReconnecting",
+      "origin": "client"
+    },
+    {
+      "at": 9500,
+      "kind": "network",
+      "origin": "client",
+      "reason": "cellular"
+    },
+    {
+      "at": 12600,
+      "kind": "reconnected",
+      "origin": "client",
+      "duration": 5450
+    },
+    {
+      "at": 14500,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 5000,
+      "dir": "down",
+      "packets": 235,
+      "lost": 2,
+      "rtt": 121,
+      "jitter": 13
+    },
+    {
+      "at": 19500,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 5000,
+      "dir": "up",
+      "packets": 185,
+      "lost": 1,
+      "rtt": 81,
+      "jitter": 4
+    },
+    {
+      "at": 19500,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 5000,
+      "dir": "down",
+      "packets": 321,
+      "lost": 2,
+      "rtt": 76,
+      "jitter": 4
+    },
+    {
+      "at": 24500,
+      "kind": "sample",
+      "origin": "client",
+      "duration": 5000,
+      "dir": "down",
+      "packets": 316,
+      "rtt": 68,
+      "jitter": 4
+    }
+  ]
+}

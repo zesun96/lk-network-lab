@@ -1,0 +1,16 @@
+bin/
+dist/
+state/
+.tmp/
+*.exe
+*.log
+.env
+*.tgz
+node_modules/
+captures/
+reports/
+*.pcap
+*.pcapng
+*.jsonl
+!examples/*.jsonl
+/*.json

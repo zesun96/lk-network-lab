@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>网络实验室 · LiveKit</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 12 18 6l10 6v12l-10 6-10-6Z M8 12l10 6 10-6M18 18v12" />
+          <circle cx="18" cy="18" r="3" /></svg
+        >网络实验室 <small>LIVEKIT</small>
+      </div>
+      <span id="health" role="status">正在连接</span
+      ><a id="return" href="/" hidden>返回观测台 ↗</a>
+    </header>
+    <div class="layout">
+      <aside>
+        <div class="side-title">
+          <h2>预设场景</h2>
+          <span id="count"></span>
+        </div>
+        <div id="presets"></div>
+        <div class="side-title">
+          <h2>最近实验</h2>
+          <span id="history-count"></span>
+        </div>
+        <div id="history"></div>
+      </aside>
+      <main>
+        <div class="row top">
+          <div class="tabs" role="navigation" aria-label="实验视图">
+            <button id="tab-edit" class="active" data-tab="edit">
+              场景编排
+            </button>
+            <button id="tab-report" data-tab="report">实验报告</button>
+            <button id="tab-compare" data-tab="compare">回归对比</button>
+          </div>
+          <div class="row tools">
+            <button id="import">导入现场 / 场景</button>
+            <input
+              type="file"
+              id="upload"
+              accept=".json,application/json"
+              hidden
+            />
+            <button id="export">导出场景</button>
+            <button id="json">编辑 JSON</button>
+          </div>
+        </div>
+        <div id="notice" role="alert" hidden></div>
+        <section id="status" aria-live="polite" hidden></section>
+        <div id="edit">
+          <div class="hero">
+            <div>
+              <div class="kicker">SCENARIO</div>
+              <h1 id="title"></h1>
+              <div id="subtitle" class="sub"></div>
+            </div>
+            <div class="row">
+              <label class="compact"
+                >轮次
+                <input type="number" id="repeat" min="1" max="20" value="1"
+              /></label>
+              <label class="compact" id="candidate-label" hidden
+                ><input id="candidate" type="checkbox" />双构建 A/B</label
+              >
+              <button class="primary" id="run">▶ 开始实验</button>
+            </div>
+          </div>
+          <div id="capture" hidden></div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>网络拓扑</h2>
+              <span class="badge" id="dimensions"></span>
+              <div class="row push">
+                <button id="new-peer">＋ 客户端</button>
+                <button id="new-link">＋ 链路</button>
+                <button id="settings">场景设置</button>
+              </div>
+            </div>
+            <div id="map" class="map"></div>
+            <div class="timeline-control">
+              <output id="time">0 s</output>
+              <input
+                type="range"
+                aria-label="预览网络时刻"
+                id="seek"
+                min="0"
+                max="20000"
+                value="0"
+                step="1"
+              />
+              <span id="duration"></span>
+            </div>
+            <div class="legend sub">
+              <span><i></i>畅通</span><span><i class="weak"></i>受限</span
+              ><span><i class="off"></i>隔离</span>
+              <span class="push">拖动时间轴预览，点击节点编辑初始配置</span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>故障时间线</h2>
+              <span class="badge" id="steps"></span>
+              <div class="row push">
+                <button id="new-action">＋ 切换路径 / 重连</button>
+                <button id="new-effect">＋ 链路变化</button>
+              </div>
+            </div>
+            <div id="timeline"></div>
+          </div>
+          <details class="help">
+            <summary>实验如何运行与隔离</summary>
+            <p>
+              每轮新建 LiveKit 服务、浏览器配置和 TURN 中继。客户端使用合成 VP8
+              视频，首帧到达后开始计时。只处理该轮回环流量，不修改宿主网卡和路由。
+            </p>
+            <p>
+              上行沿客户端到 SFU
+              的路径传输，下行反向传输。共用链路的流量竞争同一方向的队列。信令可以独立隔离，延迟、带宽和丢包只作用于
+              UDP 媒体路径。随机种子固定每条链路的抽样序列，实际媒体节奏会变化。
+            </p>
+            <p id="builds"></p>
+          </details>
+        </div>
+        <div id="report" hidden></div>
+        <div id="compare" hidden></div>
+        <footer>
+          仅限隔离实验 · 每轮最多 8 个客户端 · 历史最多保留 60 轮或 256 MiB
+        </footer>
+      </main>
+    </div>
+    <dialog id="dialog">
+      <form id="form">
+        <div class="panel-head">
+          <h2 id="dialog-title"></h2>
+          <button type="button" id="dismiss" class="push" aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div id="fields"></div>
+        <p id="form-error" role="alert" hidden></p>
+        <div class="row form-actions">
+          <button type="button" id="delete" class="danger" hidden>删除</button
+          ><button type="button" id="cancel" class="push">取消</button
+          ><button type="submit" id="save" class="primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
