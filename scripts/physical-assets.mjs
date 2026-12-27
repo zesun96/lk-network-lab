@@ -1,0 +1,28 @@
+// Explicit files only. Never package a local enrollment or live configuration.
+import { copyFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+export const gatewayFiles = [
+  "deploy/physical/controller.conf",
+  "deploy/physical/lk-lab-gateway.service",
+  "internal/physmetrics/openwrt/lk_wifi_retries.lua",
+  ...["dnsmasq.conf", "forwarding.conf", "qa.nft", "timesyncd.conf"].map(
+    (file) => "deploy/physical/example/" + file,
+  ),
+  ...[
+    "10-trunk.network",
+    "10-uplink.network",
+    ...["110", "120", "150"].flatMap((v) => [
+      "10-qa" + v + ".netdev",
+      "20-qa" + v + ".network",
+    ]),
+  ].map((file) => "deploy/physical/example/networkd/" + file),
+];
+
+export function copyAssets(stage, files = gatewayFiles) {
+  for (const file of files) {
+    const path = join(stage, file);
+    mkdirSync(dirname(path), { recursive: true });
+    copyFileSync(file, path);
+  }
+}

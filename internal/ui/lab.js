@@ -1,6 +1,184 @@
 import { createTranslator } from "./language.js";
 
 const chinese = {
+  // Physical test network and gateway status.
+  "Physical network ↗": "物理网络 ↗",
+  "Preview on hardware ↗": "物理网络预览 ↗",
+  "Allow pop-ups to open the hardware preview.":
+    "请允许弹出新窗口，以打开物理网络预览。",
+  "Physical network · LiveKit": "物理网络 · LiveKit",
+  "← Scenario editor": "← 场景编排",
+  "Physical network": "物理网络",
+  "Edit topology": "编辑拓扑",
+  "gateway subnet changed; confirm the physical target again":
+    "网关子网已变更，请重新确认物理链路。",
+  "Lab unreachable. Showing the last response. Retrying…":
+    "实验室连接中断，当前保留上次响应。正在重试…",
+  Stop: "停止",
+  "Select a link to inspect it and set the replay target.":
+    "选择一条链路查看指标，并将其设为重放目标。",
+  "Connecting equipment": "如何接入设备",
+  "Register each test port with a unique ID. Keep management traffic outside the test paths.":
+    "为每个测试端口登记唯一 ID，管理流量应绕开测试链路。",
+  "Use matching IDs in the Linux gateway configuration. Connect the agent with its client certificate.":
+    "在 Linux 网关配置相同的端口 ID，使用客户端证书接入代理。",
+  "Verify port counters during a direct QA call before enabling live tests.":
+    "启用实机测试前，在 QA 直连通话中核实端口计数。",
+  "Gateway traffic": "网关流量",
+  "Wi-Fi stations and switch counters": "Wi-Fi 终端与交换机计数",
+  "Replay conditions": "重放网络条件",
+  "Physical link": "物理链路",
+  "Client IPv4 (optional)": "终端 IPv4（可选）",
+  "All clients on this link": "此链路全部终端",
+  Direction: "方向",
+  "Both directions": "双向",
+  "Scenario link": "场景链路",
+  "Join ID (optional)": "入会 ID（可选）",
+  "For report correlation": "用于关联报告",
+  "Manual condition": "手动设置",
+  "Duration (s)": "持续时间（秒）",
+  "Block media": "阻断媒体",
+  "Only the selected scenario link is mapped. Leave the client address empty to target all matching QA media on this physical link.":
+    "仅映射选中的场景链路。终端地址留空时，范围包括该物理链路上所有匹配的 QA 媒体。",
+  "Preview plan": "预览计划",
+  "Execution plan": "执行计划",
+  "Check the target, timing and warnings in a preview before starting a run.":
+    "开始前，请预览并核对作用对象、时间线和注意事项。",
+  "Start rehearsal": "开始演练",
+  "Run on gateway": "在网关执行",
+  "A rehearsal runs the timeline on the lab server without changing network traffic.":
+    "演练仅在实验室服务端运行时间线，不会改变网络流量。",
+  "Run history": "运行记录",
+  "These labels document existing cabling. Saving them does not configure the hardware. Match each ID to a gateway test port.":
+    "拓扑仅记录现有接线，保存时不会修改硬件。每个 ID 应对应一个网关测试端口。",
+  Layout: "接线方式",
+  "Gateway name": "网关名称",
+  "Switch name": "交换机名称",
+  "＋ Add link": "＋ 添加链路",
+  "VLAN 0 means untagged. Labels can use up to 64 UTF-8 bytes.":
+    "VLAN 0 表示无标签。每个名称最多 64 个 UTF-8 字节。",
+  "Save topology": "保存拓扑",
+  "Confirm live test": "确认实机测试",
+  "Live tests can interrupt real QA calls. Verify the target and ensure you have permission to affect its media traffic.":
+    "实机测试可能中断真实的 QA 通话。请核实目标并确保已获准调整其媒体流量。",
+  "I checked the affected clients and the recovery time.":
+    "我已确认受影响的终端和恢复时间。",
+  "Apply to gateway": "应用到网关",
+  "Download JSON": "下载 JSON",
+  "Load for replay": "载入重放",
+  "VLAN switch": "VLAN 交换机",
+  "Direct cabling": "网关直连",
+  "Separate routers": "独立路由器",
+  "Wi-Fi roaming": "Wi-Fi 漫游",
+  Pending: "等待启动",
+  Running: "运行中",
+  Stopping: "正在停止",
+  Completed: "已完成",
+  Stopped: "已停止",
+  Failed: "失败",
+  Expired: "已过期",
+  "Live test": "实机测试",
+  Rehearsal: "演练",
+  "Revision {number}": "版本 {number}",
+  "Gateway online": "网关在线",
+  "Gateway offline": "网关离线",
+  "No gateway connected": "未接入网关",
+  "Register your wiring and rehearse plans now. Connect a gateway for measurements and live tests.":
+    "当前可登记接线、演练计划。接入网关后可查看实测数据并进行实机测试。",
+  "Waiting for gateway measurements. The diagram shows saved wiring.":
+    "等待网关数据。下图为已登记的接线。",
+  "Check the test port and media direction before applying a plan.":
+    "执行前请核对测试端口和媒体方向。",
+  "Monitoring only. Live traffic control is disabled.":
+    "仅监控。实机网络控制尚未启用。",
+  Untagged: "无标签",
+  "No SSID": "未填 SSID",
+  Gateway: "网关",
+  "Port traffic over the last minute": "最近一分钟端口流量",
+  "Waiting for consecutive samples": "等待连续采样",
+  "No live samples for this port": "该端口暂无实时采样",
+  "Stations {count}": "终端数 {count}",
+  "No readings": "暂无读数",
+  Station: "终端",
+  Retries: "重试",
+  "Failed TX": "发送失败",
+  Switch: "交换机",
+  Errors: "错误",
+  Discards: "丢弃",
+  Up: "已连接",
+  Down: "未连接",
+  "Last seen {time}": "最近上报 {time}",
+  "Last minute · All port traffic": "近一分钟 · 端口全部流量",
+  "Missing counters are shown as dashes.": "暂无读数的指标显示为横线。",
+  "Port ID": "端口 ID",
+  "Access point": "接入点",
+  "Port label": "端口标签",
+  Remove: "移除",
+  "Imported · ": "已导入 · ",
+  "Choose a JSON file up to 8 MiB.": "请选择不超过 8 MiB 的 JSON 文件。",
+  "Choose a trace or scenario in JSON format.":
+    "请选择 JSON 网络现场或场景文件。",
+  "Plan / actual": "计划 / 实际",
+  "Another run is in progress.": "已有测试正在进行。",
+  "A connected gateway is required for live tests.":
+    "实机测试需要接入在线网关。",
+  "The selected gateway port is down or missing.":
+    "选中的网关端口不存在或未连接。",
+  "Preview the current plan again.": "请重新预览当前计划。",
+  "Waiting for queue counters": "等待队列计数",
+  "Total {size}": "累计 {size}",
+  "Gateway samples {count}": "网关采样 {count} 条",
+  "Drops ↑ / ↓": "丢弃 ↑ / ↓",
+  Stations: "无线终端",
+  "Switch errors": "交换机错误",
+  Bytes: "字节",
+  Packets: "包数",
+  Drops: "丢包",
+  Backlog: "积压",
+  "All clients": "全部终端",
+  "No physical tests or rehearsals yet.": "暂无实机测试或演练记录。",
+  "Steps applied {count}": "已执行 {count} 步",
+  "Open the draft again from the editor.": "请在场景编排中重新打开草稿。",
+  "The wiring has changed. Select a physical link again.":
+    "接线已变更，请重新选择物理链路。",
+  "Only the selected link is mapped": "仅映射已选链路",
+  "Signaling, route changes and SDK actions are excluded":
+    "不执行信令更改、路由切换和 SDK 操作",
+  "The other direction stays unshaped": "另一个方向不受控",
+  "Burst loss is approximated by the kernel": "内核会近似模拟突发丢包",
+  "Only direct QA media is affected": "只影响 QA 直连媒体",
+  "provide a gateway and 1 to 8 links": "请填写网关名称并添加 1 到 8 条链路。",
+  "invalid link label, VLAN or duplicate port ID":
+    "请检查链路标签、VLAN 和端口 ID 是否重复。",
+  "topology changed, refresh and preview again":
+    "拓扑已变更，请刷新并重新预览。",
+  "invalid join ID": "入会 ID 格式不正确。",
+  "select an existing port and a private IPv4 client or leave the client empty":
+    "请选择已有端口，终端地址请填写内网 IPv4 或留空。",
+  "invalid run duration or too many physical changes":
+    "实验时长不合规或物理变更过多。",
+  "physical changes must be at least 100 ms apart":
+    "物理变更之间至少间隔 100 ms。",
+  "cannot change topology during a run": "测试期间不能修改拓扑。",
+  "topology changed, refresh and try again": "拓扑已变更，请刷新后重试。",
+  "could not save topology": "无法保存拓扑。",
+  "another physical run is active or stopping":
+    "另一场物理实验正在运行或停止中。",
+  "preview this plan before starting": "开始前请先预览此计划。",
+  "gateway is unavailable or read-only": "网关不可用或仅支持监控。",
+  "test port is down or missing": "测试端口未连接或不存在。",
+  "run is no longer active": "测试已结束。",
+  "controller restarted; gateway lease revoked":
+    "控制器已重启，网关租约已撤销。",
+  "controller stopped; gateway lease revoked": "控制器已停止，网关租约已撤销。",
+  "gateway completion not confirmed; check local recovery":
+    "网关未确认测试完成，请到本地检查是否恢复。",
+  "invalid physical network profile or unsupported delivery slots":
+    "物理网络参数无效或不支持发送机会轨迹。",
+  "a queue duration needs a rate limit": "队列时长需要同时设置带宽。",
+  "burst loss needs a nonzero loss rate": "突发丢包需要设置非零丢包率。",
+  "client address is outside the selected test port's usable host range":
+    "终端地址超出该测试端口可用的地址范围。",
   "Network lab · LiveKit": "网络实验室 · LiveKit",
   "Network lab": "网络实验室",
   Connecting: "正在连接",

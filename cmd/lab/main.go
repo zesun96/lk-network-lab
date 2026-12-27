@@ -21,6 +21,7 @@ import (
 
 	"lk-network-lab/internal/api"
 	"lk-network-lab/internal/library"
+	"lk-network-lab/internal/physical"
 	"lk-network-lab/internal/replay"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/runner"
@@ -292,6 +293,7 @@ func buildFlags(f *flag.FlagSet) *runner.Build {
 func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	b := buildFlags(f)
 	addr := f.String("addr", "127.0.0.1:18791", "Loopback HTTP address")
+	enrollment := f.String("gateway-dir", os.Getenv("LK_LAB_GATEWAY_DIR"), "Optional private controller enrollment directory for the physical gateway")
 	public := f.String("public-host", "", "Exact Host forwarded by the trusted observer")
 	dir := f.String("state", "state/runs", "Directory for run reports and the scenarios subdirectory")
 	server := f.String("candidate-sfu", "", "Optional alternate server executable")
@@ -334,7 +336,19 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	jobs := api.New(history, scenarios, builds)
+	ctrl, err := physical.Open(filepath.Join(*dir, "physical"), *enrollment != "")
+	if err != nil {
+		return err
+	}
+	defer ctrl.Close()
+	if *enrollment != "" {
+		closeGateway, err := ctrl.Listen(ctx, *enrollment)
+		if err != nil {
+			return err
+		}
+		defer closeGateway()
+	}
+	jobs := api.New(history, scenarios, builds).WithPhysical(ctrl)
 	defer jobs.Close()
 	srv := &http.Server{Addr: *addr, Handler: jobs.Handler(*addr, *public), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })

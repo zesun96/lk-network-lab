@@ -16,7 +16,15 @@
         >Network lab <small>LIVEKIT</small>
       </div>
       <span data-i18n id="health" role="status">Connecting</span
-      ><a data-i18n id="return" href="/" hidden>Back to Observer ↗</a>
+      ><a
+        data-i18n
+        id="physical"
+        href="physical.html"
+        target="_blank"
+        rel="noopener"
+        >Physical network ↗</a
+      >
+      <a data-i18n id="return" href="/" hidden>Back to Observer ↗</a>
       <select data-i18n id="language" aria-label="Language">
         <option value="en" lang="en">English</option>
         <option value="zh-CN" lang="zh-CN">简体中文</option>
@@ -87,6 +95,9 @@
                   Save scenario
                 </button>
                 <button data-i18n id="copy-scene">Duplicate</button>
+                <button data-i18n id="send-physical">
+                  Preview on hardware ↗
+                </button>
                 <button data-i18n class="danger" id="delete-scene" hidden>
                   Delete scenario
                 </button>

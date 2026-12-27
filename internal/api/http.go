@@ -41,6 +41,7 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 func (j *Jobs) Handler(local, public string) http.Handler {
 	mux := http.NewServeMux()
 	j.scenarioRoutes(mux)
+	j.physicalRoutes(mux)
 	mux.HandleFunc("GET /ui/language.js", ui.ServeJS)
 	mux.HandleFunc("GET /ui/lab.js", ui.ServeJS)
 	assets, _ := fs.Sub(web, "web")

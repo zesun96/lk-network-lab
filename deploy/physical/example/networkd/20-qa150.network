@@ -1,0 +1,8 @@
+[Match]
+Name=qa150
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+Address=192.168.50.1/24

@@ -1,0 +1,9 @@
+[Match]
+Name=enp1s0
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+# Reserve an unused lab address before use. The controller must be on-link.
+Address=192.168.3.240/24

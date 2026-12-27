@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title data-i18n>Physical network · LiveKit</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="physical.css" />
+    <script type="module" src="physical.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand" data-i18n>
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 12 18 6l10 6v12l-10 6-10-6Z M8 12l10 6 10-6M18 18v12" />
+          <circle cx="18" cy="18" r="3" /></svg
+        >Network lab <small>LIVEKIT</small>
+      </div>
+      <span data-i18n id="health" role="status">Connecting</span>
+      <a data-i18n id="editor" href="./">← Scenario editor</a>
+      <select data-i18n id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <h1 data-i18n>Physical network</h1>
+          <p id="hint" class="sub"></p>
+        </div>
+        <div class="row">
+          <button data-i18n id="refresh">Refresh</button>
+          <button data-i18n id="edit-topology" disabled>Edit topology</button>
+        </div>
+      </div>
+      <p id="notice" role="alert" hidden></p>
+      <p id="connection-error" role="alert" hidden data-i18n>
+        Lab unreachable. Showing the last response. Retrying…
+      </p>
+      <section id="active" class="panel" hidden>
+        <div class="panel-head">
+          <span id="active-type" class="badge"></span>
+          <h2 id="active-name"></h2>
+          <button class="danger push" data-i18n id="stop">Stop</button>
+        </div>
+        <div class="progress-body">
+          <progress
+            id="progress"
+            data-i18n
+            aria-label="Run progress"
+            max="1"
+            value="0"
+          ></progress>
+          <div class="row">
+            <strong id="active-state"></strong><span id="elapsed"></span
+            ><span id="applied" class="push"></span>
+          </div>
+          <div id="counters"></div>
+        </div>
+      </section>
+      <div class="overview">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 data-i18n>Network topology</h2>
+            <span id="layout-type" class="badge" hidden></span
+            ><span class="sub push" id="revision"></span>
+          </div>
+          <div
+            class="map"
+            id="map"
+            aria-label="Network topology"
+            data-i18n
+          ></div>
+          <div class="foot sub">
+            <span data-i18n
+              >Select a link to inspect it and set the replay target.</span
+            >
+            <details>
+              <summary data-i18n>Connecting equipment</summary>
+              <ol>
+                <li data-i18n>
+                  Register each test port with a unique ID. Keep management
+                  traffic outside the test paths.
+                </li>
+                <li data-i18n>
+                  Use matching IDs in the Linux gateway configuration. Connect
+                  the agent with its client certificate.
+                </li>
+                <li data-i18n>
+                  Verify port counters during a direct QA call before enabling
+                  live tests.
+                </li>
+              </ol>
+            </details>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="metrics-name" data-i18n>Gateway traffic</h2>
+            <span class="sub push" id="last-seen"></span>
+          </div>
+          <div id="metrics"></div>
+          <details id="telemetry">
+            <summary data-i18n>Wi-Fi stations and switch counters</summary>
+            <div id="readings"></div>
+          </details>
+        </section>
+      </div>
+      <section class="panel" id="replay">
+        <div class="panel-head">
+          <h2 data-i18n>Replay conditions</h2>
+          <button class="push" id="file-button" data-i18n>
+            Import trace / scenario
+          </button>
+          <input type="file" id="file" accept=".json,application/json" hidden />
+        </div>
+        <div class="workbench">
+          <form id="controls">
+            <div class="grid">
+              <label data-i18n
+                >Physical link<select id="target" required></select
+              ></label>
+              <label data-i18n
+                >Client IPv4 (optional)<input
+                  id="client"
+                  data-i18n
+                  autocomplete="off"
+                  maxlength="15"
+                  placeholder="All clients on this link"
+              /></label>
+              <label data-i18n
+                >Source<select id="source" required></select
+              ></label>
+              <label data-i18n
+                >Direction<select id="direction">
+                  <option data-i18n value="both">Both directions</option>
+                  <option data-i18n value="up">Upstream</option>
+                  <option data-i18n value="down">Downstream</option>
+                </select></label
+              >
+              <label id="link-field" data-i18n
+                >Scenario link<select id="link" required></select
+              ></label>
+              <label data-i18n
+                >Join ID (optional)<input
+                  id="join"
+                  data-i18n
+                  autocomplete="off"
+                  maxlength="64"
+                  pattern="[a-zA-Z0-9_\-]{1,64}"
+                  placeholder="For report correlation"
+              /></label>
+            </div>
+            <fieldset id="manual" hidden disabled>
+              <legend data-i18n>Manual condition</legend>
+              <div class="grid">
+                <label data-i18n
+                  >Duration (s)<input
+                    type="number"
+                    id="duration"
+                    value="20"
+                    min="3"
+                    max="300"
+                    required
+                /></label>
+                <label class="check" data-i18n
+                  ><input type="checkbox" id="blocked" />Block media</label
+                >
+                <label data-i18n
+                  >Delay (ms)<input
+                    type="number"
+                    id="delayMs"
+                    value="65"
+                    min="0"
+                    max="3000"
+                    required
+                /></label>
+                <label data-i18n
+                  >Jitter (ms)<input
+                    type="number"
+                    id="jitterMs"
+                    value="12"
+                    min="0"
+                    max="1000"
+                    required
+                /></label>
+                <label data-i18n
+                  >Loss (%)<input
+                    type="number"
+                    id="lossPct"
+                    value="3"
+                    min="0"
+                    max="100"
+                    step="any"
+                    required
+                /></label>
+                <label data-i18n
+                  >Bandwidth (kbps)<input
+                    type="number"
+                    id="kbps"
+                    value="0"
+                    min="0"
+                    max="1000000"
+                    required
+                /></label>
+              </div>
+            </fieldset>
+            <p class="sub" data-i18n>
+              Only the selected scenario link is mapped. Leave the client
+              address empty to target all matching QA media on this physical
+              link.
+            </p>
+            <button
+              id="preview"
+              type="submit"
+              class="primary"
+              data-i18n
+              disabled
+            >
+              Preview plan
+            </button>
+          </form>
+          <div class="output" id="preview-panel">
+            <div class="row">
+              <h2 data-i18n>Execution plan</h2>
+              <span class="sub push" id="preview-label"></span>
+            </div>
+            <p data-i18n class="sub" id="pending">
+              Check the target, timing and warnings in a preview before starting
+              a run.
+            </p>
+            <p id="plan-error" class="error" role="alert" hidden></p>
+            <div id="compiled" hidden></div>
+            <div id="actions">
+              <button id="dry-run" disabled data-i18n>Start rehearsal</button>
+              <button id="live-run" class="danger" disabled data-i18n>
+                Run on gateway
+              </button>
+            </div>
+            <p class="sub" data-i18n>
+              A rehearsal runs the timeline on the lab server without changing
+              network traffic.
+            </p>
+            <p class="sub" id="gate"></p>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2 data-i18n>Run history</h2>
+          <span id="run-count" class="badge">0</span>
+        </div>
+        <div class="scroll" id="runs"></div>
+      </section>
+    </main>
+    <dialog id="edit-dialog" aria-labelledby="edit-title">
+      <form id="topology-form">
+        <div class="panel-head">
+          <h2 id="edit-title" data-i18n>Edit topology</h2>
+        </div>
+        <div class="body">
+          <p data-i18n>
+            These labels document existing cabling. Saving them does not
+            configure the hardware. Match each ID to a gateway test port.
+          </p>
+          <div class="topology-grid">
+            <label data-i18n>Layout<select id="mode"></select></label>
+            <label data-i18n
+              >Gateway name<input id="gateway" required maxlength="64"
+            /></label>
+            <label data-i18n
+              >Switch name<input id="switch" maxlength="64"
+            /></label>
+          </div>
+          <div id="ports"></div>
+          <div class="row">
+            <button type="button" data-i18n id="add">＋ Add link</button
+            ><span class="sub" data-i18n
+              >VLAN 0 means untagged. Labels can use up to 64 UTF-8 bytes.</span
+            >
+          </div>
+          <p id="edit-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" class="push" data-close data-i18n>Cancel</button
+          ><button class="primary" id="topology-save" data-i18n>
+            Save topology
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <div class="panel-head">
+        <h2 id="confirm-title" data-i18n>Confirm live test</h2>
+      </div>
+      <div class="body">
+        <p data-i18n>
+          Live tests can interrupt real QA calls. Verify the target and ensure
+          you have permission to affect its media traffic.
+        </p>
+        <div id="review"></div>
+        <label class="check" data-i18n
+          ><input type="checkbox" id="approve" />I checked the affected clients
+          and the recovery time.</label
+        >
+        <p class="error" role="alert" id="confirm-error" hidden></p>
+      </div>
+      <div class="row form-actions">
+        <button data-close class="push" data-i18n>Cancel</button
+        ><button class="danger" id="confirm-live" disabled data-i18n>
+          Apply to gateway
+        </button>
+      </div>
+    </dialog>
+    <dialog id="report-dialog" aria-labelledby="report-title">
+      <div class="panel-head">
+        <h2 id="report-title" data-i18n>Run report</h2>
+      </div>
+      <div class="body" id="details"></div>
+      <div class="row form-actions">
+        <button data-close data-i18n>Close</button>
+        <button class="push" data-i18n id="export-report">Download JSON</button>
+        <button class="primary" id="reload" data-i18n>Load for replay</button>
+      </div>
+    </dialog>
+  </body>
+</html>

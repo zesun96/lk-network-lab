@@ -1,0 +1,8 @@
+[Match]
+Name=qa120
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+Address=10.61.20.1/24

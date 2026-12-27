@@ -1,0 +1,6 @@
+[NetDev]
+Name=qa150
+Kind=vlan
+
+[VLAN]
+Id=150

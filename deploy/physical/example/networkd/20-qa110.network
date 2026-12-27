@@ -1,0 +1,8 @@
+[Match]
+Name=qa110
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+Address=10.61.10.1/24

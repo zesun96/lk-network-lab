@@ -1,4 +1,4 @@
-import { t as tr, labels, bindLanguage } from "./ui/lab.js";
+import { t as tr, labels, bindLanguage, locale } from "./ui/lab.js";
 import {
   $,
   api,
@@ -299,6 +299,7 @@ function showInferenceChoice() {
 
 // Redraw only the view. The plan, draft, run and timeline selection are unchanged.
 function changeLanguage() {
+  $("physical").href = physicalURL();
   if (!catalog || !plan) return;
   const preset = $("presets").querySelector(".active")?.dataset.preset;
   const at = Number($("seek").value);
@@ -328,7 +329,31 @@ function changeLanguage() {
   }
 }
 
+function physicalURL() {
+  const url = new URL("physical.html", location.href);
+  if (new URLSearchParams(location.search).has("lang"))
+    url.searchParams.set("lang", locale());
+  return url;
+}
+
+function previewHardware(plan) {
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) throw Error(tr("Allow pop-ups to open the hardware preview."));
+  try {
+    tab.opener = null;
+    // The new tab owns the handoff, so the editor can keep an unsaved draft.
+    tab.sessionStorage.setItem("lk-physical-plan", JSON.stringify(plan));
+    const url = physicalURL();
+    url.hash = "draft";
+    tab.location.replace(url);
+  } catch (error) {
+    tab.close();
+    throw error;
+  }
+}
+
 bindLanguage(changeLanguage);
+$("physical").href = physicalURL();
 
 async function init() {
   $("return").hidden = !location.pathname.startsWith("/lab/");
@@ -415,6 +440,9 @@ document.addEventListener(
       return;
     }
     switch (b.id) {
+      case "send-physical":
+        previewHardware(plan);
+        break;
       case "new-scene":
       case "copy-scene":
       case "save-scene":

@@ -881,7 +881,8 @@ async function main() {
           (await api("/lab/api/status")).job?.active ?? false,
           false,
         );
-        console.log("QA idle, lab idle");
+        assert.equal((await api("/lab/api/physical/status")).active, null);
+        console.log("QA idle, lab idle, physical gateway idle");
         return;
       }
       const browser = await chromium.launch({
@@ -929,6 +930,13 @@ async function main() {
         await page.goto(origin + "/lab/");
         await page.waitForSelector("#map .network");
         assert.equal(await page.inputValue("#language"), "zh-CN");
+        await page.goto(origin + "/lab/physical.html");
+        await page.waitForSelector("#map .choice");
+        assert.equal(await page.inputValue("#language"), "zh-CN");
+        assert.equal(await page.innerText("h1"), "物理网络");
+        await page.click("#preview");
+        await page.waitForSelector("#compiled table");
+        assert.match(await page.innerText("#compiled"), /65 ms/);
         await page.selectOption("#language", "en");
         await page.goto(origin + "/admin");
         await page.waitForSelector("#logout");
@@ -937,7 +945,7 @@ async function main() {
         await page.waitForSelector("#key");
         assert.deepEqual(errors, []);
         console.log(
-          "PASS HTTPS tester, operator, Observer and lab share language",
+          "PASS HTTPS tester, operator, Observer, lab and physical preview share language",
         );
       } finally {
         await browser.close();

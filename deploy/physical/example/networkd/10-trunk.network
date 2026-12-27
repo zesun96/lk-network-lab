@@ -1,0 +1,11 @@
+[Match]
+Name=enp2s0
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+VLAN=qa110
+VLAN=qa120
+# Optional management VLAN. Omit this line and both qa150 files if unused.
+VLAN=qa150

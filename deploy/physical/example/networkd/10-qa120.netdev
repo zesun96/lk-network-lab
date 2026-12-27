@@ -1,0 +1,6 @@
+[NetDev]
+Name=qa120
+Kind=vlan
+
+[VLAN]
+Id=120

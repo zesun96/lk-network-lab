@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"lk-network-lab/internal/library"
+	"lk-network-lab/internal/physical"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/runner"
 	"lk-network-lab/internal/scenario"
@@ -37,6 +38,7 @@ type Job struct {
 }
 type execute func(context.Context, runner.Build, scenario.Plan, runner.Notify) (*result.Run, error)
 type Jobs struct {
+	physical   *physical.Controller
 	mu         sync.Mutex
 	job        Job
 	activePlan *scenario.Plan

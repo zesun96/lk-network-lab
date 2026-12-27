@@ -1,0 +1,53 @@
+# Standalone offline lab gateway ONLY. No remote management or public Internet.
+# This example does not flush or replace any other tables. Load only once.
+table inet lk_qa {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iifname "lo" accept
+        iifname { "qa110", "qa120" } udp sport 68 udp dport 67 counter accept
+        iifname "enp1s0" ip saddr 192.168.3.147 tcp sport 19447 ct state established accept
+
+        # Optional local time and telemetry replies.
+        iifname "enp1s0" ip saddr 192.168.3.1 udp sport 123 ct state established accept
+        iifname "qa150" ip saddr { 192.168.50.11, 192.168.50.12 } tcp sport 9100 ct state established accept
+        iifname "qa150" ip saddr 192.168.50.2 udp sport 161 ct state established accept
+    }
+
+    chain output {
+        type filter hook output priority filter; policy drop;
+        oifname "lo" accept
+        oifname { "qa110", "qa120" } udp sport 67 udp dport 68 counter accept
+        oifname "enp1s0" ip daddr 192.168.3.147 tcp dport 19447 counter accept
+
+        # Optional. Only the gateway itself may request time and hardware data.
+        oifname "enp1s0" ip daddr 192.168.3.1 udp dport 123 accept
+        oifname "qa150" ip daddr { 192.168.50.11, 192.168.50.12 } tcp dport 9100 accept
+        oifname "qa150" ip daddr 192.168.50.2 udp dport 161 accept
+    }
+
+    chain to_qa {
+        ip daddr 192.168.3.147 tcp dport { 9443, 17881 } ct state { new, established } counter accept
+        ip daddr 192.168.3.147 udp dport 17882 ct state { new, established } counter accept
+    }
+
+    chain from_qa {
+        ip saddr 192.168.3.147 tcp sport { 9443, 17881 } ct state established counter accept
+        ip saddr 192.168.3.147 udp sport 17882 ct state established counter accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        iifname "qa110" oifname "enp1s0" ip saddr 10.61.10.0/24 jump to_qa
+        iifname "qa120" oifname "enp1s0" ip saddr 10.61.20.0/24 jump to_qa
+        iifname "enp1s0" oifname "qa110" ip daddr 10.61.10.0/24 jump from_qa
+        iifname "enp1s0" oifname "qa120" ip daddr 10.61.20.0/24 jump from_qa
+    }
+}
+
+table ip lk_qa_nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        oifname "enp1s0" ip saddr { 10.61.10.0/24, 10.61.20.0/24 } ip daddr 192.168.3.147 tcp dport { 9443, 17881 } masquerade
+        oifname "enp1s0" ip saddr { 10.61.10.0/24, 10.61.20.0/24 } ip daddr 192.168.3.147 udp dport 17882 masquerade
+    }
+}
