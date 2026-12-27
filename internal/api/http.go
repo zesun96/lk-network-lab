@@ -13,6 +13,7 @@ import (
 	"lk-network-lab/internal/replay"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/scenario"
+	"lk-network-lab/internal/ui"
 )
 
 //go:embed web/*
@@ -40,6 +41,8 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 func (j *Jobs) Handler(local, public string) http.Handler {
 	mux := http.NewServeMux()
 	j.scenarioRoutes(mux)
+	mux.HandleFunc("GET /ui/language.js", ui.ServeJS)
+	mux.HandleFunc("GET /ui/lab.js", ui.ServeJS)
 	assets, _ := fs.Sub(web, "web")
 	mux.Handle("GET /", http.FileServerFS(assets))
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {

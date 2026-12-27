@@ -495,7 +495,7 @@ async function web(mode) {
       viewport: { width: 1280, height: 820 },
     });
     admin.on("pageerror", (e) => errors.push("admin " + e.name));
-    await admin.goto(origin + "/admin", { waitUntil: "commit" });
+    await admin.goto(origin + "/admin?lang=zh-CN", { waitUntil: "commit" });
     await admin.locator("#key").fill(key);
     await admin.locator("#signin button").click();
     await admin.locator("#dashboard").waitFor({ timeout: 30000 });
@@ -545,7 +545,7 @@ async function web(mode) {
             path.startsWith("/s/") ? "signaling" : path,
           );
       });
-      await p.goto(origin + "/#invite=" + invite.codes[i], {
+      await p.goto(origin + "/?lang=zh-CN#invite=" + invite.codes[i], {
         waitUntil: "commit",
         timeout: 65000,
       });
@@ -862,6 +862,91 @@ async function web(mode) {
 async function main() {
   await init();
   const mode = process.argv[2] || "health";
+  if (mode === "idle" || mode === "language") {
+    try {
+      if (mode === "idle") {
+        const info = await api("/qa/overview");
+        assert.equal(info.calls.length, 0, "tester in call");
+        assert.equal(
+          (info.jobs || []).filter((j) => !j.end).length,
+          0,
+          "job in progress",
+        );
+        assert.equal(
+          (info.trials || []).filter((r) => r.reason === "active").length,
+          0,
+          "live condition",
+        );
+        assert.equal(
+          (await api("/lab/api/status")).job?.active ?? false,
+          false,
+        );
+        console.log("QA idle, lab idle");
+        return;
+      }
+      const browser = await chromium.launch({
+        channel: "chrome",
+        headless: true,
+        args: [
+          "--no-proxy-server",
+          "--ignore-certificate-errors-spki-list=" + pin,
+        ],
+      });
+      try {
+        const context = await browser.newContext();
+        const page = await context.newPage(),
+          errors = [];
+        page.setDefaultTimeout(10000);
+        page.on("pageerror", (e) => errors.push(e.name));
+        await page.goto(origin + "/");
+        await page.waitForSelector("#login");
+        assert.equal(await page.inputValue("#language"), "en");
+        await page.selectOption("#language", "zh-CN");
+        assert.match(await page.title(), /通话测试/);
+        await page.goto(origin + "/admin");
+        await page.waitForSelector("#key");
+        assert.equal(await page.inputValue("#language"), "zh-CN");
+        await page.fill("#key", key);
+        await page.click("#signin button");
+        await page.waitForSelector("#people tr");
+        await page.click("[data-tab=kernel]");
+        await page.waitForFunction(
+          () => document.querySelector("#scenarios").options.length > 0,
+        );
+        assert.match(await page.innerText("#scenarios"), /突发丢包/);
+        assert.match(await page.textContent("#retryTarget"), /已验证媒体路径/);
+        await page.selectOption("#language", "en");
+        assert.match(await page.innerText("#scenarios"), /Burst loss/);
+        assert.match(
+          await page.textContent("#retryTarget"),
+          /verified media path/,
+        );
+        await page.goto(origin + "/observer/#demo");
+        await page
+          .getByRole("heading", { name: "Product all-hands" })
+          .waitFor();
+        await page.locator("select.language").selectOption("zh-CN");
+        await page.goto(origin + "/lab/");
+        await page.waitForSelector("#map .network");
+        assert.equal(await page.inputValue("#language"), "zh-CN");
+        await page.selectOption("#language", "en");
+        await page.goto(origin + "/admin");
+        await page.waitForSelector("#logout");
+        assert.equal(await page.inputValue("#language"), "en");
+        await page.click("#logout");
+        await page.waitForSelector("#key");
+        assert.deepEqual(errors, []);
+        console.log(
+          "PASS HTTPS tester, operator, Observer and lab share language",
+        );
+      } finally {
+        await browser.close();
+      }
+    } finally {
+      await api("/qa/logout", {});
+    }
+    return;
+  }
   if (["relay", "group", "direct", "vpn"].includes(mode)) return web(mode);
   if (mode === "pressure") {
     const j = await api(
@@ -926,7 +1011,7 @@ async function main() {
       });
       const p = await c.newPage();
       p.setDefaultTimeout(45000);
-      await p.goto(origin + "/admin", { waitUntil: "commit" });
+      await p.goto(origin + "/admin?lang=zh-CN", { waitUntil: "commit" });
       await p.locator("#key").fill(key);
       await p.locator("#signin button").click();
       await p.locator("#dashboard").waitFor();

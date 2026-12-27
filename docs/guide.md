@@ -4,6 +4,10 @@
 
 Use the [QA portal](qa.md) for real testers, larger rooms, background publishers and Linux kernel experiments. This guide covers the standalone browser runner.
 
+## Language
+
+The first visit opens in English. Choose **简体中文** or **English** in the header. A language change keeps edits, the current timeline position and active experiments intact. User-defined scenario names, IDs and raw logs stay as supplied. The lab and Observer share the browser preference when both use the same origin. Use `/lab/?lang=zh-CN` or `/lab/?lang=en` for a link with an explicit language. For a standalone lab use `/?lang=zh-CN` or `/?lang=en`.
+
 ## Build
 
 Use Go 1.26.12, Node.js 22, a local LiveKit server executable, the adjacent `lk-media-observer` checkout and a browser with headless WebRTC support. The verified layout has `lk-network-lab`, `lk-media-observer`, `client-sdk-js` and `others/livekit-server` in the same workspace. The lab reuses the observer's installed esbuild and SDK. No npm install is needed inside the lab. On Windows the runner assigns each test process to a private job object so the child processes exit if the runner fails. On Linux it uses a process group and a parent death signal.
@@ -34,17 +38,17 @@ The service rejects byte-identical pairs. It hashes the SFU and session files at
 
 ## First experiment
 
-1. Run **干净链路** for a baseline. A fresh process creates one test room per run. The clock starts after the receivers have seen video and every peer has used its TURN relay in both directions.
-2. Open **共享出口拥塞**. Two subscribers share `branch`. The control subscriber has an independent path. Drag the time slider. Select a participant to inspect the active path or a link to edit the effective stage.
-3. Add changes in **故障时间线**. A link change can replace upstream and downstream profiles independently and cut or restore signaling. A client change can assign a new ordered path or rebind its UDP source port. Forced SDK reconnects are explicitly labeled.
-4. Set **轮次** to 1–20. If configured, **双构建 A/B** alternates the two builds once per repetition. One batch runs at a time. Stopping a batch keeps earlier completed reports.
-5. Use **实验报告** to inspect changes, actual event timing, frames, NACK, PLI, SFU RTX bytes and link counters. **载入原场景重测** copies the original conditions. **从观测值拟合** builds a new hypothesis from one test client's measurements. Compare only equal scenario fingerprints.
+1. Run **Baseline** for a baseline. A fresh process creates one test room per run. The clock starts after the receivers have seen video and every peer has used its TURN relay in both directions.
+2. Open **Shared branch bottleneck**. Two subscribers share `branch`. The control subscriber has an independent path. Drag the time slider. Select a participant to inspect the active path or a link to edit the effective stage.
+3. Add changes in **Fault timeline**. A link change can replace upstream and downstream profiles independently and cut or restore signaling. A client change can assign a new ordered path or rebind its UDP source port. Forced SDK reconnects are explicitly labeled.
+4. Set **Runs** to 1–20. If configured, **A/B builds** alternates the two builds once per repetition. One batch runs at a time. Stopping a batch keeps earlier completed reports.
+5. Use **Run report** to inspect changes, actual event timing, frames, NACK, PLI, SFU RTX bytes and link counters. **Reload original scenario** copies the original conditions. **Fit observations** builds a new hypothesis from one test client's measurements. Compare only equal scenario fingerprints.
 
 ## Manage scenarios
 
-Use **新增场景** to start with two clients, clean links and an empty timeline. Set the name, duration and seed. **拷贝场景** creates an independent copy of the current plan, including any changes in the editor. The eight presets stay available as templates. Select **保存场景** to keep an imported plan, a report snapshot or an edited preset. Edits to a saved scenario are persisted when you confirm them in the editor. Use **场景设置** to rename it.
+Use **New scenario** to start with two clients, clean links and an empty timeline. Set the name, duration and seed. **Duplicate** creates an independent copy of the current plan, including any changes in the editor. The eight presets stay available as templates. Select **Save scenario** to keep an imported plan, a report snapshot or an edited preset. Edits to a saved scenario are persisted when you confirm them in the editor. Use **Scenario settings** to rename it.
 
-The **我的场景** list is shared by authorized operators of this service. Bookmark the `#scenario-…` URL or reopen it from the list. When another operator saves first, the editor keeps your changes in a draft. Copy the draft to preserve both versions. **删除场景** asks for confirmation, removes only the selected saved scenario and keeps its previous experiment reports.
+The **My scenarios** list is shared by authorized operators of this service. Bookmark the `#scenario-…` URL or reopen it from the list. When another operator saves first, the editor keeps your changes in a draft. Copy the draft to preserve both versions. **Delete scenario** asks for confirmation, removes only the selected saved scenario and keeps its previous experiment reports.
 
 For the burst loss preset, the initial preview is at 4 s. Select `viewer` to inspect each direction and jump to the stage that supplies it. Select `wifi` to edit the 65 ms delay, 12 ms jitter, 3% loss and two-packet bursts. The stage selector also offers the initial conditions, the 10 s bandwidth reduction and the explicit recovery at 17 s. Changes to a shared link apply to every client using it.
 
@@ -59,7 +63,7 @@ offline: { namespace: stableOpaqueAccountId },
 
 Capture manually with `watcher.capture()`. React Native applications should pass their storage adapter and report the actual network type with `watcher.context("network", "wifi")`, `"cellular"` or `"none"` on changes. The runner uses browser clients. It does not reproduce a native app's background policy, device hardware or radio.
 
-In the observer, select a participant in the room, choose an incident and window, then use **导出网络现场** for a portable trace or **在实验室重测** for a same-origin transfer. The lab waits for you to start the experiment. The export contains relative times, numeric measurements and selected event names. Keep all exports private. For a self-contained demo, import [the sample trace](../examples/network-trace.json), enable the path-switch option and refit.
+In the observer, select a participant in the room, choose an incident and window, then use **Export trace** for a portable trace or **Retest in lab** for a same-origin transfer. The lab waits for you to start the experiment. The export contains relative times, numeric measurements and selected event names. Keep all exports private. For a self-contained demo, import [the sample trace](../examples/network-trace.json), enable the path-switch option and refit.
 
 Run these commands from the repository root to convert saved data, execute a test and compare trials.
 

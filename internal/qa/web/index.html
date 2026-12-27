@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>通话测试 · LiveKit QA</title>
+    <title data-i18n>Call test · LiveKit QA</title>
     <link rel="stylesheet" href="/qa.css" />
     <script defer src="/qa.js"></script>
   </head>
@@ -14,8 +14,12 @@
           ><b class="icon">∿</b> LiveKit <span>QA</span></a
         >
         <div class="bar">
-          <a id="manage" href="/admin" hidden>测试管理</a
-          ><button id="logout" class="quiet" hidden>退出登录</button>
+          <select data-i18n id="language" aria-label="Language">
+            <option value="en" lang="en">English</option>
+            <option value="zh-CN" lang="zh-CN">简体中文</option>
+          </select>
+          <a data-i18n id="manage" href="/admin" hidden>Test console</a
+          ><button data-i18n id="logout" class="quiet" hidden>Sign out</button>
         </div>
       </div>
     </header>
@@ -23,125 +27,155 @@
       <section id="login" class="welcome" hidden>
         <div class="intro">
           <small>LIVEKIT · TEST ROOM</small>
-          <h1>通话测试</h1>
-          <p>
-            使用邀请链接或邀请码进入专用会议。入会后可标记卡顿、断线和音视频问题。
+          <h1 data-i18n>Call test</h1>
+          <p data-i18n>
+            Enter a private test meeting with an invite link or code. During the
+            call, mark freezes, disconnects or media issues.
           </p>
           <div class="wave" aria-hidden="true"></div>
         </div>
         <form id="signin" class="card stack">
-          <h2>加入测试</h2>
-          <label
-            >显示名称<input
+          <h2 data-i18n>Join a test</h2>
+          <label data-i18n
+            >Display name<input
+              data-i18n
               id="name"
               maxlength="24"
-              placeholder="测试员或设备编号"
+              placeholder="Tester or device ID"
               required
           /></label>
-          <label
-            >一次性邀请码<input
+          <label data-i18n
+            >Single-use invitation code<input
               id="code"
               type="password"
               autocomplete="off"
               required
           /></label>
-          <p class="muted">
-            测试会记录连接事件和媒体统计。请使用测试身份。摄像头和麦克风默认关闭。
+          <p data-i18n class="muted">
+            Tests record connection events and media statistics. Use a test
+            identity. Your microphone and camera start off.
           </p>
-          <button type="submit" class="primary">验证邀请</button>
+          <button data-i18n type="submit" class="primary">Verify invite</button>
         </form>
       </section>
       <section id="room" hidden>
         <div class="title">
           <div>
             <small id="role"></small>
-            <h1 id="roomtitle">测试会议</h1>
+            <h1 data-i18n id="roomtitle">Test meeting</h1>
             <p id="identity"></p>
           </div>
-          <strong id="state" class="pill">待加入</strong>
+          <strong data-i18n id="state" class="pill">Ready to join</strong>
         </div>
         <div class="grid">
           <div class="stack">
             <div id="stage">
               <div id="empty">
-                <b>等待视频</b>
-                <p>可使用合成画面测试，不需要摄像头。</p>
+                <b data-i18n>Waiting for video</b>
+                <p data-i18n>Use synthetic video without a camera.</p>
               </div>
               <div id="tiles"></div>
             </div>
             <section class="card">
               <div class="stack" id="tunnel" hidden>
-                <strong>设备测试专网</strong>
-                <p>
-                  首次使用时下载个人配置，导入 WireGuard
-                  并启用，然后回到这里入会。仅测试媒体地址 10.78.0.1
-                  走隧道，信令、上报和日常网络保持原路径。
+                <strong data-i18n>Device test network</strong>
+                <p data-i18n>
+                  For first use, download your profile, import and activate it
+                  in WireGuard, then return here to join. Only test media for
+                  10.78.0.1 uses the tunnel. Signaling, telemetry and other
+                  traffic stay on their original routes.
                 </p>
-                <button id="deviceConfig" type="button">
-                  生成或更换个人配置
+                <button data-i18n id="deviceConfig" type="button">
+                  Create or replace my profile
                 </button>
-                <small
-                  >配置含私钥，请勿转发。再次生成会停用旧配置，测试结束后请删除。</small
+                <small data-i18n
+                  >The profile contains a private key. Keep it private.
+                  Generating a new profile disables the old one. Delete it after
+                  testing.</small
                 >
               </div>
               <div class="actions" id="devices">
-                <select aria-label="视频来源" id="source">
-                  <option value="pattern">合成视频</option>
-                  <option value="camera">摄像头</option>
-                  <option value="none">不发视频</option>
+                <select data-i18n aria-label="Video source" id="source">
+                  <option data-i18n value="pattern">Synthetic video</option>
+                  <option data-i18n value="camera">Camera</option>
+                  <option data-i18n value="none">No outgoing video</option>
                 </select>
-                <label class="check" id="audioLabel"
-                  ><input type="checkbox" id="audio" />打开麦克风</label
+                <label data-i18n class="check" id="audioLabel"
+                  ><input type="checkbox" id="audio" />Enable microphone</label
                 >
-                <label id="layoutLabel" class="check"
-                  >接收视频
-                  <select id="layout" aria-label="接收视频上限">
-                    <option value="1">1 路</option>
-                    <option value="4">4 路</option>
-                    <option value="9" selected>9 路</option>
-                    <option value="16">16 路</option>
+                <label data-i18n id="layoutLabel" class="check"
+                  >Receive video
+                  <select
+                    data-i18n
+                    id="layout"
+                    aria-label="Incoming video limit"
+                  >
+                    <option data-i18n value="1">1 stream</option>
+                    <option data-i18n value="4">4 streams</option>
+                    <option data-i18n value="9" selected>9 streams</option>
+                    <option data-i18n value="16">16 streams</option>
                   </select>
                 </label>
-                <label id="adaptiveLabel" class="check"
-                  ><input
-                    type="checkbox"
-                    id="adaptive"
-                  />按可见区域自适应</label
+                <label data-i18n id="adaptiveLabel" class="check"
+                  ><input type="checkbox" id="adaptive" />Adapt to visible
+                  tiles</label
                 >
-                <button id="join" class="primary">进入会议</button>
-                <button id="mic" hidden>打开麦克风</button
-                ><button id="video" hidden>暂停视频</button
-                ><button id="sound" hidden>播放声音</button>
-                <button id="mark" class="primary" hidden>记录问题</button
-                ><button id="leave" class="danger" hidden>离开会议</button>
+                <button data-i18n id="join" class="primary">
+                  Join meeting
+                </button>
+                <button data-i18n id="mic" hidden>Enable microphone</button
+                ><button data-i18n id="video" hidden>Pause video</button
+                ><button data-i18n id="sound" hidden>Play audio</button>
+                <button data-i18n id="mark" class="primary" hidden>
+                  Mark issue</button
+                ><button data-i18n id="leave" class="danger" hidden>
+                  Leave meeting
+                </button>
               </div>
-              <p class="muted" id="note">
-                受控测试默认持续接收选定视频，优先显示测试人员。按可见区域自适应可能暂停屏幕外的视频。网络恢复后请确认待上传数量已归零。
+              <p data-i18n class="muted" id="note">
+                Controlled tests keep receiving selected streams and prioritize
+                human testers. Adaptive mode may pause streams outside the
+                viewport. Once connectivity returns, check that pending uploads
+                reach zero.
               </p>
             </section>
           </div>
           <aside class="stack">
             <section class="card stack">
               <div class="bar">
-                <h2>网络条件</h2>
+                <h2 data-i18n>Network conditions</h2>
                 <span class="pill" id="mode"></span>
               </div>
-              <p id="profile">等待连接</p>
+              <p data-i18n id="profile">Awaiting connection</p>
               <div id="effects" class="stack" hidden>
-                <label
-                  >测试场景<select id="condition">
-                    <option value="delay">双向延迟与抖动</option>
-                    <option value="loss">下行突发丢包 8%</option>
-                    <option value="limited">下行限速 360 kbps</option>
-                    <option value="reorder">下行乱序</option>
-                    <option value="media">下行媒体隔离</option>
-                    <option value="signal">信令中断</option>
-                    <option value="offline">媒体、信令和上报中断</option>
-                    <option value="switch">变更 UDP 源端口</option>
+                <label data-i18n
+                  >Test scenario<select id="condition">
+                    <option data-i18n value="delay">
+                      Two-way delay and jitter
+                    </option>
+                    <option data-i18n value="loss">
+                      8% downstream burst loss
+                    </option>
+                    <option data-i18n value="limited">
+                      360 kbps downstream cap
+                    </option>
+                    <option data-i18n value="reorder">
+                      Downstream reordering
+                    </option>
+                    <option data-i18n value="media">
+                      Downstream media isolation
+                    </option>
+                    <option data-i18n value="signal">Signaling outage</option>
+                    <option data-i18n value="offline">
+                      Media, signaling and telemetry outage
+                    </option>
+                    <option data-i18n value="switch">
+                      Change UDP source port
+                    </option>
                   </select></label
                 >
-                <label
-                  >持续秒数<input
+                <label data-i18n
+                  >Duration (s)<input
                     type="number"
                     id="duration"
                     min="1"
@@ -149,29 +183,32 @@
                     value="8"
                 /></label>
                 <div class="actions">
-                  <button id="start" class="primary">开始模拟</button
-                  ><button id="reset">立即恢复</button>
+                  <button data-i18n id="start" class="primary">
+                    Start simulation</button
+                  ><button data-i18n id="reset">Restore now</button>
                 </div>
               </div>
             </section>
             <section class="card stack">
-              <h2>通话状态</h2>
+              <h2 data-i18n>Call status</h2>
               <dl>
-                <dt>会议人数</dt>
+                <dt data-i18n>Participants</dt>
                 <dd id="people">0</dd>
-                <dt>重连次数</dt>
+                <dt data-i18n>Reconnects</dt>
                 <dd id="reconnects">0</dd>
-                <dt>待上传</dt>
+                <dt data-i18n>Pending uploads</dt>
                 <dd id="queued">0</dd>
-                <dt>丢弃 / 存储异常</dt>
+                <dt data-i18n>Dropped / storage errors</dt>
                 <dd id="loss">0 / 0</dd>
               </dl>
-              <button id="flush" class="quiet">补传待发送记录</button>
+              <button data-i18n id="flush" class="quiet">
+                Retry pending uploads
+              </button>
             </section>
           </aside>
         </div>
         <section class="card">
-          <h2>测试事件</h2>
+          <h2 data-i18n>Test events</h2>
           <ol id="log" class="history"></ol>
         </section>
       </section>

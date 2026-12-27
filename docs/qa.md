@@ -70,6 +70,8 @@ The socket checks peer credentials and permits one private trial per activation.
 
 ## Daily use
 
+The tester and operator pages default to English. Use the header selector to switch to Simplified Chinese. The tester, `/admin`, `/observer/` and `/lab/` share the saved preference in the same browser profile on the QA origin. For a Chinese link use `/?lang=zh-CN` or `/admin?lang=zh-CN`. Switching languages leaves calls, job status and media selections intact. The Windows launcher saves just the language code in `state/launcher-language.txt` across temporary Chrome profiles.
+
 Create one invitation per participant in a room named `qa-*`. An invitation has one role (`duplex`, `publisher` or `subscriber`) and one path (`direct`, `relay`, `group` or `vpn`). Invite the required roles into the same room. VPN rooms use a separate SFU and reject non-VPN seats. Testers can choose synthetic video without physical devices. Optional microphone and camera capture require explicit device access.
 
 Use a baseline before applying impairments. A controlled call must show recent RTP in each required direction. Paused subscriptions and missing publications can fail that check. Direct calls are for baseline traffic. A shared action requires all active group members to have a verified path. It does not affect ordinary relay users in that room. A local timer restores the path after at most 60 seconds for a tester and 300 seconds for an operator. Offline mode affects media, signaling and telemetry of that QA session. Other host traffic and the recovery controls stay reachable.

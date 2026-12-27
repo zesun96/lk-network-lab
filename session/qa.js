@@ -1,15 +1,25 @@
+import {
+  t as tx,
+  labels,
+  bindLanguage,
+  locale,
+} from "../internal/ui/portal.js";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { observeRoom, replayPending } from "observer/index.js";
 import { observeRTC } from "observer/observertc.js";
 import { rtcStats } from "observer/rtcstats.js";
 const $ = (id) => document.getElementById(id);
-const modes = {
-  relay: "独立中继",
-  direct: "直连",
-  group: "共享出口",
-  vpn: "设备专网",
-};
-const roles = { publisher: "发布端", subscriber: "订阅端", duplex: "双向通话" };
+const modes = labels({
+  relay: "Private relay",
+  direct: "Direct path",
+  group: "Shared gateway",
+  vpn: "Device network",
+});
+const roles = labels({
+  publisher: "Publisher",
+  subscriber: "Subscriber",
+  duplex: "Two-way call",
+});
 let seat,
   room,
   watcher,
@@ -30,7 +40,8 @@ function say(msg) {
 }
 function log(msg) {
   const li = document.createElement("li");
-  li.textContent = new Date().toLocaleTimeString() + "   " + msg;
+  li.textContent =
+    new Date().toLocaleTimeString(locale(), { hourCycle: "h23" }) + "   " + msg;
   $("log").prepend(li);
   if ($("log").childElementCount > 60) $("log").lastChild.remove();
 }
@@ -43,7 +54,7 @@ async function request(path, data) {
   });
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({}));
-    throw Error(err.error || "请求失败 " + resp.status);
+    throw Error(err.error || tx("Request failed ") + resp.status);
   }
   return resp.json();
 }
@@ -54,15 +65,17 @@ function action(id, run) {
     try {
       await run();
     } catch (e) {
-      say(e.message || "操作失败");
+      say(e.message || tx("Operation failed"));
     } finally {
       $(id).disabled = false;
     }
   };
 }
-function status(text) {
-  $("state").textContent = text;
-  log(text);
+let stateLabel;
+function status(label) {
+  stateLabel = label;
+  $("state").textContent = tx(label);
+  log(tx(label));
 }
 function delivery() {
   return {
@@ -100,15 +113,19 @@ function events() {
   );
   shown("mic", started && seat.role !== "subscriber");
   shown("effects", started && seat.mode !== "direct");
-  $("video").textContent = "暂停视频";
-  $("mic").textContent = $("audio").checked ? "关闭麦克风" : "打开麦克风";
+  $("video").textContent = tx("Pause video");
+  $("mic").textContent = $("audio").checked
+    ? tx("Mute microphone")
+    : tx("Enable microphone");
   if (!started) {
     shown("sound", false);
     $("tiles").replaceChildren();
     shown("empty", true);
     $("people").textContent = "0";
     $("profile").textContent =
-      seat.mode === "direct" ? "普通连接，未开启弱网控制" : "等待双向流量校验";
+      seat.mode === "direct"
+        ? tx("Direct connection. Network controls are off.")
+        : tx("Waiting to verify traffic in both directions");
   }
 }
 function update() {
@@ -124,21 +141,21 @@ function update() {
     [...$("condition").options].find((o) => o.value === c.network)
       ?.textContent ||
     {
-      clean: "正常",
-      custom: "自定义条件",
-      replay: "现场重测",
-      slots: "发送机会重放",
+      clean: tx("Normal"),
+      custom: tx("Custom conditions"),
+      replay: tx("Trace replay"),
+      slots: tx("Send opportunity replay"),
     }[c.network] ||
     c.network;
   $("profile").textContent =
     (c.mode === "direct"
-      ? "普通连接"
+      ? tx("Direct connection")
       : c.verified
-        ? c.transport || "中继已验证"
-        : "等待媒体路径验证") +
+        ? c.transport || tx("Relay verified")
+        : tx("Verifying media path")) +
     " · " +
     name +
-    (seconds > 0 ? " · " + seconds + " 秒" : "");
+    (seconds > 0 ? " · " + seconds + tx(" s") : "");
   $("start").disabled = !c.verified;
 }
 async function refresh() {
@@ -155,7 +172,7 @@ async function refresh() {
       shown("room", false);
       shown("logout", false);
       shown("login", true);
-      say("授权已过期或已撤销");
+      say(tx("Access expired or revoked"));
     }
   } finally {
     busy = false;
@@ -166,33 +183,48 @@ function show(a) {
   shown("login", false);
   shown("room", true);
   shown("logout", true);
-  $("roomtitle").textContent = a.room;
-  $("role").textContent = "QA ROOM   /   " + roles[a.role];
-  $("identity").textContent =
-    [a.name || a.id, a.runId, a.build].filter(Boolean).join(" · ") +
-    " · 授权到 " +
-    new Date(a.expires * 1000).toLocaleString();
-  $("mode").textContent = modes[a.mode];
+  seatLabels(a);
   events();
   void flush().catch(() => {});
   void refresh();
 }
+function seatLabels(a) {
+  $("roomtitle").textContent = a.room;
+  $("role").textContent = "QA ROOM   /   " + roles[a.role];
+  $("identity").textContent =
+    [a.name || a.id, a.runId, a.build].filter(Boolean).join(" · ") +
+    tx(" · Access expires ") +
+    new Date(a.expires * 1000).toLocaleString(locale(), { hourCycle: "h23" });
+  $("mode").textContent = modes[a.mode];
+}
 action("deviceConfig", async () => {
-  if (!confirm("生成后，旧的专网配置将立即停用。继续生成个人配置？")) return;
+  if (
+    !confirm(
+      tx(
+        "Creating a new profile will immediately disable the previous one. Continue?",
+      ),
+    )
+  )
+    return;
   const res = await fetch("/qa/device", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
     cache: "no-store",
   });
-  if (!res.ok) throw Error("无法生成设备配置，请稍后重试或联系管理员");
+  if (!res.ok)
+    throw Error(
+      tx(
+        "Could not generate a device profile. Try later or contact the operator.",
+      ),
+    );
   const a = document.createElement("a");
   const url = URL.createObjectURL(await res.blob());
   a.href = url;
   a.download = "lkqa.conf";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  say("请导入 WireGuard 并启用 lkqa");
+  say(tx("Import and enable lkqa in WireGuard"));
 });
 function source() {
   const cvs = document.createElement("canvas");
@@ -244,7 +276,13 @@ function attach(track, p, local = false) {
   }
   const tile = document.createElement("figure");
   const label = document.createElement("figcaption");
-  label.textContent = (p.name || p.identity) + (local ? " · 本机" : "");
+  label.textContent = p.name || p.identity;
+  if (local) {
+    const suffix = document.createElement("span");
+    suffix.id = "local-label";
+    suffix.textContent = tx(" · Local");
+    label.append(suffix);
+  }
   tile.append(el, label);
   $("tiles").append(tile);
   shown("empty", false);
@@ -277,9 +315,9 @@ async function leave(failure) {
   }
   if (j)
     await request("leave", { joinId: j, failure }).catch(() => {
-      log("离会结果未送达 · " + j);
+      log(tx("Leave result could not be delivered · ") + j);
     });
-  status("已离会");
+  status("Left meeting");
 }
 // Make the subscribed set independent of scroll position in controlled tests.
 // Keep people ahead of generated tracks, including when they join during a run.
@@ -311,7 +349,7 @@ async function join() {
       adaptiveStream: $("adaptive").checked,
       dynacast: true,
     }));
-    status("正在连接");
+    status("Connecting");
     watcher = observeRoom(r, {
       ...delivery(),
       joinId,
@@ -343,14 +381,14 @@ async function join() {
     });
     r.on(RoomEvent.Reconnecting, () => {
       reconnects++;
-      status("正在重连");
+      status("Reconnecting");
     });
     r.on(RoomEvent.SignalReconnecting, () => {
       reconnects++;
-      status("信令重连");
+      status("Reconnecting signaling");
     });
     r.on(RoomEvent.Reconnected, () => {
-      status("已恢复");
+      status("Recovered");
       void flush();
     });
     r.on(RoomEvent.AudioPlaybackStatusChanged, () =>
@@ -385,21 +423,29 @@ async function join() {
     }
     failure = "observer";
     events();
-    status("已连接");
-    log("本次入会 " + joinId);
+    status("Connected");
+    log(tx("Session ") + joinId);
     await watcher.flush();
     await refresh();
   } catch (e) {
     if (joinId === data.joinId) await leave(failure);
-    throw Error("入会失败，请检查证书、设备授权或网络 · " + e.name);
+    throw Error(
+      tx(
+        "Could not join. Check certificates, device permissions and connectivity · ",
+      ) + e.name,
+    );
   }
 }
 async function apply(name) {
   const seconds = Number($("duration").value);
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > 60)
-    throw Error("请输入 1 到 60 秒");
+    throw Error(tx("Enter 1 to 60 seconds"));
   await request("profile", { joinId, name, seconds });
-  log(name === "clean" ? "已请求恢复网络" : "已启动网络测试 · " + name);
+  log(
+    name === "clean"
+      ? tx("Network recovery requested")
+      : tx("Network test started · ") + name,
+  );
   await refresh();
   if (name === "clean") await flush();
 }
@@ -415,7 +461,11 @@ $("signin").onsubmit = async (e) => {
     $("code").value = "";
     show(a.seat);
   } catch {
-    say("邀请无效、已使用或过期，请向管理员领取新邀请。");
+    say(
+      tx(
+        "Invalid, redeemed or expired invitation. Request a new one from the operator.",
+      ),
+    );
   } finally {
     btn.disabled = false;
   }
@@ -425,7 +475,9 @@ action("leave", leave);
 action("mic", async () => {
   const p = room.localParticipant;
   await p.setMicrophoneEnabled(!p.isMicrophoneEnabled);
-  $("mic").textContent = p.isMicrophoneEnabled ? "关闭麦克风" : "打开麦克风";
+  $("mic").textContent = p.isMicrophoneEnabled
+    ? tx("Mute microphone")
+    : tx("Enable microphone");
 });
 action("sound", () => room.startAudio());
 action("video", async () => {
@@ -435,7 +487,7 @@ action("video", async () => {
   if (!tr) return;
   if (tr.isMuted) await tr.unmute();
   else await tr.mute();
-  $("video").textContent = tr.isMuted ? "恢复视频" : "暂停视频";
+  $("video").textContent = tr.isMuted ? tx("Resume video") : tx("Pause video");
 });
 action("start", () => apply($("condition").value));
 action("reset", () => apply("clean"));
@@ -443,14 +495,18 @@ action("mark", async () => {
   watcher.capture();
   await watcher.sample();
   await watcher.persist();
-  log("已保存问题窗口 · " + joinId);
+  log(tx("Issue window saved · ") + joinId);
   await request("mark", { joinId });
   void flush();
-  say("问题已标记，故障后的采样将继续保存。");
+  say(
+    tx(
+      "Issue marked. Samples following the incident will continue to be saved.",
+    ),
+  );
 });
 action("flush", async () => {
   await flush();
-  say("已尝试补传，请检查待上传数量。");
+  say(tx("Upload retried. Check the pending count."));
 });
 action("logout", async () => {
   if (room) await leave();
@@ -478,4 +534,23 @@ async function init() {
   setInterval(refresh, 2000);
   setInterval(update, 500);
 }
-init().catch(() => say("无法加载测试服务"));
+bindLanguage(() => {
+  if (stateLabel) $("state").textContent = tx(stateLabel);
+  if (!seat) return;
+  seatLabels(seat);
+  if (!room) {
+    events();
+    return;
+  }
+  const local = room.localParticipant;
+  if ($("local-label")) $("local-label").textContent = tx(" · Local");
+  $("video").textContent = local.getTrackPublication(Track.Source.Camera)?.track
+    ?.isMuted
+    ? tx("Resume video")
+    : tx("Pause video");
+  $("mic").textContent = local.isMicrophoneEnabled
+    ? tx("Mute microphone")
+    : tx("Enable microphone");
+  update();
+});
+init().catch(() => say(tx("Could not load the test service")));

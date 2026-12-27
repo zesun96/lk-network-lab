@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>测试管理 · LiveKit QA</title>
+    <title data-i18n>Test console · LiveKit QA</title>
     <link rel="stylesheet" href="/qa.css" />
-    <script defer src="/operator.js"></script>
+    <script type="module" src="/operator.js"></script>
   </head>
   <body>
     <header>
@@ -14,10 +14,14 @@
           ><b class="icon">∿</b> LiveKit <span>QA</span></a
         >
         <nav class="actions">
-          <a href="/">测试入口</a
-          ><a href="/observer/" id="reports" hidden>会议观测 ↗</a
-          ><a href="/lab/" id="lab" hidden>重测实验室 ↗</a>
-          <button class="quiet" id="logout" hidden>退出</button>
+          <select data-i18n id="language" aria-label="Language">
+            <option value="en" lang="en">English</option>
+            <option value="zh-CN" lang="zh-CN">简体中文</option>
+          </select>
+          <a data-i18n href="/">Tester portal</a
+          ><a data-i18n href="/observer/" id="reports" hidden>Observer ↗</a
+          ><a data-i18n href="/lab/" id="lab" hidden>Replay lab ↗</a>
+          <button data-i18n class="quiet" id="logout" hidden>Log out</button>
         </nav>
       </div>
     </header>
@@ -25,56 +29,60 @@
       <section id="login" class="welcome" hidden>
         <div class="intro">
           <small>TEST OPERATIONS</small>
-          <h1>测试管理</h1>
-          <p>管理测试房间、网络条件与入会任务。此入口仅供授权工作站使用。</p>
+          <h1 data-i18n>Test console</h1>
+          <p data-i18n>
+            Manage test rooms, network conditions and join jobs from an
+            authorized workstation.
+          </p>
           <div class="wave"></div>
         </div>
         <form id="signin" class="card stack">
-          <h2>工作站登录</h2>
-          <label
-            >管理密钥<input
+          <h2 data-i18n>Workstation sign-in</h2>
+          <label data-i18n
+            >Operator key<input
               id="key"
               type="password"
               autocomplete="current-password"
               required /></label
-          ><button class="primary" type="submit">进入控制台</button>
+          ><button data-i18n class="primary" type="submit">Open console</button>
         </form>
       </section>
       <section id="dashboard" hidden>
         <div class="title">
           <div>
             <small>TEST OPERATIONS</small>
-            <h1>测试管理</h1>
+            <h1 data-i18n>Test console</h1>
           </div>
-          <div id="online" class="pill">正在同步</div>
+          <div data-i18n id="online" class="pill">Syncing</div>
         </div>
         <div class="tabs actions">
-          <button data-tab="members" class="active">测试人员</button
-          ><button data-tab="load">批量入会</button
-          ><button data-tab="kernel">Linux 网络</button
-          ><button data-tab="timeline">操作记录</button>
+          <button data-i18n data-tab="members" class="active">Testers</button
+          ><button data-i18n data-tab="load">Bulk joins</button
+          ><button data-i18n data-tab="kernel">Linux network</button
+          ><button data-i18n data-tab="timeline">Activity</button>
         </div>
         <section id="members">
           <div class="grid narrow">
             <form id="invite" class="card stack">
-              <h2>创建邀请</h2>
-              <label
-                >房间名<input
+              <h2 data-i18n>Create invites</h2>
+              <label data-i18n
+                >Room name<input
                   name="room"
                   value="qa-daily"
                   pattern="qa-[a-z0-9_\-]{1,29}"
                   required
               /></label>
-              <label
-                >构建版本（可选）<input
+              <label data-i18n
+                >Build (optional)<input
+                  data-i18n
                   name="build"
                   maxlength="64"
                   pattern="[a-zA-Z0-9._+\-]{1,64}"
-                  placeholder="例如 rn-2.4.1+82"
+                  placeholder="e.g. rn-2.4.1+82"
               /></label>
               <div class="pair">
-                <label
-                  >人数<input
+                <label data-i18n
+                  >Number of testers<input
                     type="number"
                     name="seats"
                     value="2"
@@ -82,8 +90,8 @@
                     max="32"
                     required
                 /></label>
-                <label
-                  >有效分钟<input
+                <label data-i18n
+                  >Valid for (min)<input
                     type="number"
                     name="minutes"
                     value="120"
@@ -92,47 +100,50 @@
                     required
                 /></label>
               </div>
-              <label
-                >角色<select name="role">
-                  <option value="duplex">双向通话</option>
-                  <option value="publisher">只发布</option>
-                  <option value="subscriber">只订阅</option>
+              <label data-i18n
+                >Role<select name="role">
+                  <option data-i18n value="duplex">Two-way call</option>
+                  <option data-i18n value="publisher">Publish only</option>
+                  <option data-i18n value="subscriber">Subscribe only</option>
                 </select></label
               >
-              <label
-                >媒体路径<select name="mode">
-                  <option value="relay">独立弱网中继</option>
-                  <option value="direct">常规直连</option>
-                  <option value="group">共享房间出口</option>
-                  <option id="deviceNetwork" value="vpn" disabled>
-                    WireGuard 设备专网
+              <label data-i18n
+                >Media path<select name="mode">
+                  <option data-i18n value="relay">Isolated relay</option>
+                  <option data-i18n value="direct">Direct</option>
+                  <option data-i18n value="group">Shared room gateway</option>
+                  <option data-i18n id="deviceNetwork" value="vpn" disabled>
+                    WireGuard device network
                   </option>
                 </select></label
               >
-              <button class="primary" type="submit">生成一次性邀请</button>
+              <button data-i18n class="primary" type="submit">
+                Generate single-use invites
+              </button>
               <div id="codes" class="stack"></div>
             </form>
             <div class="stack">
               <section class="card">
-                <h2>授权与连接</h2>
-                <p>
-                  每条邀请只兑换一次。选中活动会话可控制网络，续发后原登录失效。
+                <h2 data-i18n>Access and connections</h2>
+                <p data-i18n>
+                  Each code works once. Select an active session to change
+                  network conditions. Reissuing an invite revokes the old login.
                 </p>
                 <div class="scroll">
                   <table>
                     <thead>
                       <tr>
-                        <th>身份 / 房间</th>
-                        <th>路径</th>
-                        <th>状态</th>
-                        <th>操作</th>
+                        <th data-i18n>Identity / room</th>
+                        <th data-i18n>Path</th>
+                        <th data-i18n>Status</th>
+                        <th data-i18n>Actions</th>
                       </tr>
                     </thead>
                     <tbody id="people"></tbody>
                   </table>
                 </div>
                 <details>
-                  <summary>查看过期或撤销的授权</summary>
+                  <summary data-i18n>Show expired or revoked access</summary>
                   <div class="scroll">
                     <table>
                       <tbody id="expired"></tbody>
@@ -141,18 +152,20 @@
                 </details>
               </section>
               <form id="control" class="card stack" hidden>
-                <h2>控制网络</h2>
+                <h2 data-i18n>Network controls</h2>
                 <output id="picked"></output>
                 <div id="pathstats" class="muted"></div>
                 <div class="pair">
-                  <label
-                    >范围<select name="shared" id="scope">
-                      <option value="no">选中会话</option>
-                      <option value="yes">同房共享出口</option>
+                  <label data-i18n
+                    >Scope<select name="shared" id="scope">
+                      <option data-i18n value="no">Selected session</option>
+                      <option data-i18n value="yes">
+                        Shared room gateway only
+                      </option>
                     </select></label
                   >
-                  <label
-                    >持续秒数<input
+                  <label data-i18n
+                    >Duration (s)<input
                       type="number"
                       name="seconds"
                       min="1"
@@ -160,37 +173,50 @@
                       value="15"
                   /></label>
                 </div>
-                <label
-                  >条件<select name="name" id="controlName">
-                    <option value="custom">自定义双向损伤</option>
-                    <option value="loss">突发丢包</option>
-                    <option value="delay">延迟抖动</option>
-                    <option value="media">中断下行</option>
-                    <option value="signal">中断信令</option>
-                    <option value="offline">中断信令、媒体和上报</option>
-                    <option value="switch">更换 UDP 端口</option>
-                    <option value="trace">从单人现场拟合</option>
-                    <option value="slots">按发送机会重放</option>
+                <label data-i18n
+                  >Conditions<select name="name" id="controlName">
+                    <option data-i18n value="custom">
+                      Custom two-way impairment
+                    </option>
+                    <option data-i18n value="loss">Burst loss</option>
+                    <option data-i18n value="delay">Delay and jitter</option>
+                    <option data-i18n value="media">Downstream outage</option>
+                    <option data-i18n value="signal">Block signaling</option>
+                    <option data-i18n value="offline">
+                      Block signaling, media and telemetry
+                    </option>
+                    <option data-i18n value="switch">Change UDP port</option>
+                    <option data-i18n value="trace">
+                      Fit an individual trace
+                    </option>
+                    <option data-i18n value="slots">
+                      Replay send opportunities
+                    </option>
                   </select></label
                 >
                 <div class="pair" id="directions"></div>
                 <section class="stack" id="slotFiles" hidden>
-                  <p>
-                    每行一个毫秒时间戳，每个机会发送 1500
-                    字节。至少上传一个方向，留空的方向不限速。
+                  <p data-i18n>
+                    Enter one timestamp per line in milliseconds. Each
+                    opportunity permits 1,500 bytes. Supply at least one
+                    direction. Leave the other empty for unlimited throughput.
                   </p>
-                  <label>上行轨迹<input type="file" id="upFile" /></label>
-                  <label>下行轨迹<input type="file" id="downFile" /></label>
-                  <label
-                    >周期 ms（0 为单次）<input
+                  <label data-i18n
+                    >Upstream trace<input type="file" id="upFile"
+                  /></label>
+                  <label data-i18n
+                    >Downstream trace<input type="file" id="downFile"
+                  /></label>
+                  <label data-i18n
+                    >Period (ms, 0 for once)<input
                       type="number"
                       id="period"
                       min="0"
                       max="300000"
                       value="0"
                   /></label>
-                  <label
-                    >排队上限 ms<input
+                  <label data-i18n
+                    >Queue limit (ms)<input
                       type="number"
                       id="queue"
                       min="1"
@@ -199,31 +225,34 @@
                   /></label>
                 </section>
                 <div hidden id="traceLabel" class="stack">
-                  <label
-                    >选择脱敏 lk-trace-v1 文件<input
+                  <label data-i18n
+                    >Choose a redacted lk-trace-v1 file<input
                       type="file"
                       accept=".json"
                       id="trace"
                   /></label>
-                  <label
-                    ><input type="checkbox" name="handoffs" /> 换网时重新绑定
-                    UDP 端口</label
+                  <label data-i18n
+                    ><input type="checkbox" name="handoffs" /> Rebind the UDP
+                    port on network changes</label
                   >
-                  <label
+                  <label data-i18n
                     ><input type="checkbox" name="estimateInterruptions" />
-                    根据重连记录估算中断</label
+                    Estimate outages from reconnects</label
                   >
-                  <label
-                    ><input type="checkbox" name="estimateRate" />
-                    根据可用带宽估算限速</label
+                  <label data-i18n
+                    ><input type="checkbox" name="estimateRate" /> Estimate rate
+                    limits from available bandwidth</label
                   >
-                  <p>
-                    时长由现场窗口决定。未勾选的推断不会施加，采样空白会保留为未知。
+                  <p data-i18n>
+                    The trace window sets the duration. Only selected inferences
+                    apply. Sampling gaps remain unknown.
                   </p>
                 </div>
                 <div class="actions">
-                  <button class="primary">施加条件</button
-                  ><button type="button" id="restore">立即恢复</button>
+                  <button data-i18n class="primary">Apply conditions</button
+                  ><button data-i18n type="button" id="restore">
+                    Restore now
+                  </button>
                 </div>
               </form>
             </div>
@@ -232,33 +261,42 @@
         <section id="load" hidden>
           <div class="grid narrow">
             <form class="card stack" id="batch">
-              <h2>入会任务</h2>
-              <label
-                >模板<select id="preset">
-                  <option value="small">小规模冒烟测试</option>
-                  <option value="many">300 个双人房</option>
-                  <option value="large">300 人直播</option>
-                  <option value="stage">300 人会议 · 4 路</option>
-                  <option value="grid">互动会议 · 9 路</option>
+              <h2 data-i18n>Join job</h2>
+              <label data-i18n
+                >Template<select id="preset">
+                  <option data-i18n value="small">Small smoke test</option>
+                  <option data-i18n value="many">300 two-person rooms</option>
+                  <option data-i18n value="large">300-person broadcast</option>
+                  <option data-i18n value="stage">
+                    300-person meeting · 4 streams
+                  </option>
+                  <option data-i18n value="grid">
+                    Interactive meeting · 9 streams
+                  </option>
                 </select></label
               >
               <div class="pair" id="loadfields"></div>
-              <label
-                >现有 QA 房间（可选）<input
+              <label data-i18n
+                >Existing QA room (optional)<input
+                  data-i18n
                   name="room"
-                  placeholder="留空将自动创建独立房间"
+                  placeholder="Leave empty for a separate room"
               /></label>
-              <button class="primary">启动批量入会</button>
+              <button data-i18n class="primary">Start bulk join</button>
             </form>
             <section class="card stack">
               <small>LOAD PROFILE</small>
               <h2 id="estimate"></h2>
-              <p>
-                每个发布端发送一路 320 × 180 合成 VP8 视频，目标 120
-                kbps。只统计实际收流，首包时间不代表浏览器首帧。
+              <p data-i18n>
+                Each publisher sends one 320 × 180 synthetic VP8 stream at a
+                target of 120 kbps. Counts cover streams actually received.
+                First packet timing differs from the first frame shown in the
+                browser.
               </p>
-              <p>
-                在真人房间添加背景负载时，机器人只订阅同任务发布者。测试端会收到新的发布轨道，建议从小规模逐级增加。
+              <p data-i18n>
+                For background load in a live test room, bots subscribe only to
+                publishers in their own job. Testers will receive new tracks.
+                Start small and increase gradually.
               </p>
               <div id="live" class="stats"></div>
             </section>
@@ -267,52 +305,56 @@
         <section id="kernel" hidden>
           <div class="grid narrow">
             <form class="card stack" id="isolate">
-              <h2>独立网络实验</h2>
-              <label>场景<select id="scenarios"></select></label>
-              <label
-                >或选择已有文件<input
+              <h2 data-i18n>Isolated network test</h2>
+              <label data-i18n>Scenario<select id="scenarios"></select></label>
+              <label data-i18n
+                >Or choose a file<input
                   type="file"
                   accept=".json"
                   id="scenarioFile"
               /></label>
-              <label
-                >媒体路径<select id="transport">
+              <label data-i18n
+                >Media path<select id="transport">
                   <option value="udp">ICE / UDP</option>
-                  <option value="tcp">强制 ICE / TCP</option>
-                  <option value="fallback">拒绝 UDP，验证 TCP 回退</option>
+                  <option data-i18n value="tcp">Force ICE / TCP</option>
+                  <option data-i18n value="fallback">
+                    Reject UDP and verify TCP fallback
+                  </option>
                 </select></label
               >
-              <label
-                >下行校准流（每个订阅端 kbps）<input
+              <label data-i18n
+                >Downstream calibration per subscriber (kbps)<input
                   type="number"
                   id="probe"
                   value="0"
                   min="0"
                   max="4000"
               /></label>
-              <small
-                >填 0 关闭。UDP 模式可加 64 到 4000 kbps
-                的编号包，测量队列、乱序、重复和 RTT。仅用于隔离实验。</small
+              <small data-i18n
+                >Set 0 to disable. In UDP mode, send 64–4,000 kbps of numbered
+                packets to measure queuing, reordering, duplication and RTT. For
+                isolated tests only.</small
               >
-              <label class="check"
-                ><input type="checkbox" id="nat" checked />启用独立 NAT
-                网关</label
+              <label data-i18n class="check"
+                ><input type="checkbox" id="nat" checked />Enable isolated NAT
+                gateway</label
               >
-              <label class="check"
-                ><input
-                  type="checkbox"
-                  id="approx"
-                />允许用相关丢包近似固定突发</label
+              <label data-i18n class="check"
+                ><input type="checkbox" id="approx" />Allow correlated loss to
+                approximate fixed bursts</label
               >
-              <button type="button" id="compile">检查拓扑</button>
-              <button class="primary">在隔离空间运行</button>
+              <button data-i18n type="button" id="compile">
+                Check topology
+              </button>
+              <button data-i18n class="primary">Run in isolation</button>
               <p class="muted" id="kernelState"></p>
             </form>
             <div class="card stack">
-              <h2>路径与队列</h2>
-              <p>
-                浏览器实验室可以编辑并导出场景。这里使用 Go 客户端、独立 Linux
-                网络栈与真实 SFU，测量 RTP 包间隔。退出后回收整套网络。
+              <h2 data-i18n>Paths and queues</h2>
+              <p data-i18n>
+                Edit and export scenarios in the browser lab. This test measures
+                RTP gaps with Go clients, isolated Linux network stacks and a
+                real SFU. The test network is removed on exit.
               </p>
               <div id="topology"></div>
             </div>
@@ -320,18 +362,20 @@
         </section>
         <section id="jobs" class="card" hidden>
           <div class="bar">
-            <h2>任务记录</h2>
-            <button id="cancel" class="danger" hidden>停止当前任务</button>
+            <h2 data-i18n>Job history</h2>
+            <button data-i18n id="cancel" class="danger" hidden>
+              Stop current job
+            </button>
           </div>
           <div class="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>任务 / 时间</th>
-                  <th>类型</th>
-                  <th>状态</th>
-                  <th>摘要</th>
-                  <th>报告</th>
+                  <th data-i18n>Job / time</th>
+                  <th data-i18n>Type</th>
+                  <th data-i18n>Status</th>
+                  <th data-i18n>Summary</th>
+                  <th data-i18n>Report</th>
                 </tr>
               </thead>
               <tbody id="tasks"></tbody>
@@ -340,23 +384,24 @@
           <div id="detail"></div>
         </section>
         <section id="timeline" class="card stack" hidden>
-          <h2>真人网络测试</h2>
-          <p>
-            保留最近 128
-            次测试。点击房间查看该时段的诊断，下载报告检查计划、实测时间与丢包计数。重新施加时请先确认目标。
+          <h2 data-i18n>Live tester runs</h2>
+          <p data-i18n>
+            The latest 128 tests are retained. Select a room to inspect the
+            corresponding time window. Download its report for the plan, actual
+            timing and loss counts. Verify the target before reapplying.
           </p>
-          <label>重测到<select id="retryTarget"></select></label>
+          <label data-i18n>Retest on<select id="retryTarget"></select></label>
           <div id="trials"></div>
-          <h2>最近操作</h2>
+          <h2 data-i18n>Recent activity</h2>
           <div class="scroll">
             <table>
               <thead>
                 <tr>
-                  <th>时间</th>
-                  <th>身份</th>
-                  <th>动作</th>
-                  <th>目标</th>
-                  <th>备注</th>
+                  <th data-i18n>Time</th>
+                  <th data-i18n>Identity</th>
+                  <th data-i18n>Action</th>
+                  <th data-i18n>Target</th>
+                  <th data-i18n>Notes</th>
                 </tr>
               </thead>
               <tbody id="history"></tbody>

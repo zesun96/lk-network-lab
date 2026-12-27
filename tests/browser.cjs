@@ -96,7 +96,46 @@ async function main() {
     await page.goto(url);
     await loc("#map .network").waitFor();
     assert.equal(await loc("#presets button").count(), 8);
+    assert.equal(await loc("#language").inputValue(), "en");
+    assert.match(await loc("#title").innerText(), /Burst loss and recovery/);
+    assert.match(await loc("#map").innerText(), /Clear both ways/);
+    assert.ok(
+      await page.evaluate(() =>
+        [...document.querySelectorAll("#presets button")].every((button) => {
+          const label = button.querySelector("span").getBoundingClientRect();
+          const time = button.querySelector("small").getBoundingClientRect();
+          return (
+            label.right + 5 <= time.left &&
+            time.right <= button.getBoundingClientRect().right
+          );
+        }),
+      ),
+      "preset labels and durations have separate space",
+    );
+    await loc("#seek").evaluate((el) => {
+      el.value = "4000";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const initialSeek = await loc("#seek").inputValue();
+    const preset = await loc("#presets .active").getAttribute("data-preset");
+    for (const width of [390, 980, 1440]) {
+      await page.setViewportSize({ width, height: 980 });
+      await page.waitForTimeout(130);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+      );
+    }
+    await loc("#language").selectOption("zh-CN");
+    assert.equal(await loc("#seek").inputValue(), initialSeek);
+    assert.equal(
+      await loc("#presets .active").getAttribute("data-preset"),
+      preset,
+    );
     assert.match(await loc("#title").innerText(), /突发丢包/);
+    await page.reload();
+    await loc("#map .network").waitFor();
+    assert.equal(await loc("#language").inputValue(), "zh-CN");
     await page.screenshot({ path: ".tmp/editor.png" });
     if (!process.env.LAB_URL || process.env.LAB_SCENARIOS === "1")
       await require("./scenarios.cjs")(page, url);

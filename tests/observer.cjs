@@ -18,6 +18,9 @@ async function main() {
           ? "/?end=" + encodeURIComponent(end) + "&view=rtcstats"
           : "/#demo"),
     );
+    const language = page.locator("select.language");
+    assert.equal(await language.inputValue(), "en");
+    await language.selectOption("zh-CN");
     await page.getByText("网络实验室 ↗").waitFor();
     if (end)
       await page
@@ -26,7 +29,7 @@ async function main() {
         .waitFor();
     await page.getByText("事件时间线", { exact: true }).click();
     await page
-      .getByPlaceholder("事件 / SID / joinId")
+      .getByPlaceholder(/事件 .*joinId/)
       .fill(end ? "rtcstats.close" : "join-demo");
     await page.locator("tbody td:nth-child(4) button").first().click();
     await page.getByLabel("选择故障时间").waitFor();
@@ -58,6 +61,14 @@ async function main() {
     assert.ok(plan.timeline.every((c) => !c.action));
     await page.getByText("现场网络回放", { exact: true }).first().waitFor();
     await page.locator("#capture .reference").waitFor();
+    const labLanguage = page.locator("#language");
+    assert.equal(await labLanguage.inputValue(), "zh-CN");
+    const snapshot = await page.inputValue("#seek");
+    await labLanguage.selectOption("en");
+    await page.getByText("Observed network", { exact: true }).first().waitFor();
+    await page.getByText("Trace details", { exact: true }).first().waitFor();
+    assert.equal(await page.inputValue("#seek"), snapshot);
+    await labLanguage.selectOption("zh-CN");
     assert.equal(
       await page.evaluate(() => sessionStorage.getItem("lk-trace-v1")),
       null,

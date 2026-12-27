@@ -1,11 +1,12 @@
+import { t as tr, labels } from "./ui/lab.js";
 import { $, api, esc, title, seconds, date, notify } from "./format.js";
 
-const actions = {
-  new: "新增场景",
-  copy: "拷贝场景",
-  save: "保存场景",
-  delete: "删除场景",
-};
+const actions = labels({
+  new: "New scenario",
+  copy: "Duplicate",
+  save: "Save scenario",
+  delete: "Delete scenario",
+});
 
 function summary({ id, revision, updated, scenario }) {
   return {
@@ -33,20 +34,29 @@ export class SceneLibrary {
   }
 
   canReplace() {
-    return !this.dirty || confirm("当前草稿尚未保存。要放弃修改并切换场景吗？");
+    return (
+      !this.dirty ||
+      confirm(tr("Discard unsaved changes and switch scenarios?"))
+    );
   }
 
   select(record, dirty, preset) {
     this.generation++;
     this.current = record;
     this.dirty = dirty;
+    this.preset = preset;
+    this.render();
+  }
+
+  render() {
+    const { current: record, dirty, preset } = this;
     $("scene-state").textContent = dirty
-      ? "有未保存的修改"
+      ? tr("Unsaved changes")
       : record
-        ? "已保存 · " + date(record.updated)
+        ? tr("Saved · ") + date(record.updated)
         : preset
-          ? "内置预设"
-          : "临时场景";
+          ? tr("Built-in preset")
+          : tr("Temporary scenario");
     $("scene-state").classList.toggle("unsaved", dirty);
     $("save-scene").hidden = !dirty && (preset || !!record);
     $("delete-scene").hidden = !record;
@@ -64,7 +74,7 @@ export class SceneLibrary {
            </button>`,
           )
           .join("")
-      : '<p class="sub">可新增空白场景或拷贝预设</p>';
+      : `<p class="sub">${tr("Create a blank scenario or duplicate a preset")}</p>`;
   }
 
   async refresh() {
@@ -125,15 +135,27 @@ export class SceneLibrary {
     const submit = $("scene-confirm");
     const cancel = $("scene-cancel");
     const replacing = action === "save" && target;
-    const label = target && !fresh ? base.name : title(base.name);
+    const label = fresh
+      ? tr("New scenario draft")
+      : target
+        ? base.name
+        : title(base.name);
     $("scene-heading").textContent = actions[action];
     $("scene-hint").textContent = {
-      new: "从一位发布者和一位订阅者开始。初始链路畅通，故障时间线为空。",
-      copy: `复制「${label}」当前的拓扑、时间线和随机种子，原场景保持不变。`,
+      new: tr(
+        "Start with one publisher and one subscriber, clear links and an empty timeline.",
+      ),
+      copy: tr(
+        "Copy the topology, timeline and seed from “{name}”. The original stays unchanged.",
+        { name: label },
+      ),
       save: replacing
-        ? "更新当前场景。"
-        : "把当前配置保存到「我的场景」，可以随时重新打开。",
-      delete: `确定删除「${target?.scenario.name}」？删除后无法恢复。其他场景和已有实验报告会保留。`,
+        ? tr("Update the current scenario.")
+        : tr("Save a copy in My scenarios to reopen later."),
+      delete: tr(
+        "Delete “{name}”? This cannot be undone. Other scenarios and existing reports will be kept.",
+        { name: target?.scenario.name },
+      ),
     }[action];
     $("scene-error").hidden = true;
     $("scene-sharing").hidden = removing;
@@ -144,8 +166,8 @@ export class SceneLibrary {
     $("scene-seed").value = base.seed;
     name.value = replacing
       ? base.name
-      : this.suggest(label + (action === "copy" ? " 副本" : ""));
-    submit.textContent = removing ? "确认删除" : actions[action];
+      : this.suggest(label + (action === "copy" ? tr(" copy") : ""));
+    submit.textContent = removing ? tr("Confirm deletion") : actions[action];
     submit.className = removing ? "danger" : "primary";
     cancel.onclick = () => dialog.close();
     dialog.oncancel = (e) => {
@@ -166,7 +188,7 @@ export class SceneLibrary {
         } else {
           const next = { ...base, name: name.value.trim() };
           if (!next.name || new TextEncoder().encode(next.name).length > 160)
-            throw Error("请输入场景名称，最多 160 字节。");
+            throw Error(tr("Enter a scenario name of up to 160 bytes."));
           if (fresh) {
             next.durationMs = +$("scene-duration").value;
             next.seed = +$("scene-seed").value;

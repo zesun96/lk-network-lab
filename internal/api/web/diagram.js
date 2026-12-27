@@ -1,3 +1,4 @@
+import { t as tr } from "./ui/lab.js";
 import { $, esc, seconds, roles, actions, profile } from "./format.js";
 
 // Keep the source of each direction separate. Changing the uplink can leave
@@ -91,14 +92,14 @@ function layout(plan, nodes) {
 }
 
 function tag(n) {
-  if (n.role) return roles[n.role] + "端";
+  if (n.role) return roles[n.role] + tr(" client");
   const p = [];
-  if (n.signalBlocked) p.push("信令断开");
+  if (n.signalBlocked) p.push(tr("Signaling offline"));
   for (const d of ["up", "down"]) {
     const dir = d === "up" ? "↑" : "↓",
       v = n[d] || {};
     const text = v.blocked
-      ? "隔离"
+      ? tr("Isolated")
       : v.lossPct
         ? v.lossPct + "%"
         : v.kbps
@@ -108,13 +109,13 @@ function tag(n) {
             : v.jitterMs
               ? "±" + v.jitterMs + "ms"
               : v.reorderPct
-                ? "乱序"
+                ? tr("Reordering")
                 : v.duplicatePct
-                  ? "重复"
+                  ? tr("Duplication")
                   : "";
     if (text) p.push(dir + text);
   }
-  return p.join(" ") || "双向畅通";
+  return p.join(" ") || tr("Clear both ways");
 }
 
 export function diagram(plan, at) {
@@ -141,20 +142,20 @@ export function diagram(plan, at) {
     .map(([id, { x, y }]) => {
       const n = nodes.get(id);
       const label = id === "sfu" ? "LiveKit SFU" : id;
-      const sub = n ? tag(n) : "独立测试房间";
+      const sub = n ? tag(n) : tr("Isolated test room");
       const desc = !n
         ? label
         : n.role
           ? id + " → " + n.path.join(" → ") + " → SFU"
           : id +
-            " · 上行 " +
+            tr(" · Up ") +
             profile(n.up) +
-            " · 下行 " +
+            tr(" · Down ") +
             profile(n.down) +
-            (n.signalBlocked ? " · 信令隔离" : "");
+            (n.signalBlocked ? tr(" · Signaling blocked") : "");
       const cls = !n ? "sfu" : n.role ? "client" : "link " + severity(n);
       const attr = n
-        ? `data-node="${esc(id)}" tabindex="0" role="button" aria-label="编辑 ${esc(id)}"`
+        ? `data-node="${esc(id)}" tabindex="0" role="button" aria-label="${tr("Edit ")}${esc(id)}"`
         : "";
       const shared =
         plan.peers.filter((p) => nodes.get(p.id).path.includes(id)).length > 1;
@@ -163,8 +164,8 @@ export function diagram(plan, at) {
    <rect x="-73" y="-30" width="146" height="60" rx="11"/>
    <circle cx="-55" cy="-8" r="4"/>
    <text x="-43" y="-3" class="label">${esc(label.length > 13 ? label.slice(0, 12) + "…" : label)}</text>
-   <text x="-54" y="16" class="caption">${esc(sub.slice(0, 20))}</text>
-   ${shared ? '<text x="47" y="-18" class="shared">共享</text>' : ""}
+   <text x="-54" y="16" class="caption">${esc(sub.length > 20 ? sub.slice(0, 19) + "…" : sub)}</text>
+   ${shared ? `<text x="47" y="-18" class="shared">${tr("Shared")}</text>` : ""}
   </g>`;
     })
     .join("");
@@ -172,7 +173,7 @@ export function diagram(plan, at) {
     .filter((l) => !pos.has(l.id))
     .map((l) => `<button data-node="${esc(l.id)}">${esc(l.id)}</button>`)
     .join("");
-  return `<div class="graphic"><svg class="network ${vertical ? (lanes <= 2 ? "compact-map" : "large-map") : ""}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-label="客户端到 LiveKit 的网络拓扑">${strokes}${shapes}</svg></div>${standby ? '<div class="row standby">备用链路 ' + standby + "</div>" : ""}`;
+  return `<div class="graphic"><svg class="network ${vertical ? (lanes <= 2 ? "compact-map" : "large-map") : ""}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-label="${tr("Client routes to LiveKit")}">${strokes}${shapes}</svg></div>${standby ? `<div class="row standby">${tr("Standby links ")}` + standby + "</div>" : ""}`;
 }
 export function effects(c) {
   const parts = [];
@@ -180,10 +181,12 @@ export function effects(c) {
     if (c.up) parts.push("↑ " + profile(c.up));
     if (c.down) parts.push("↓ " + profile(c.down));
     if (c.signalBlocked !== undefined)
-      parts.push(c.signalBlocked ? "信令隔离" : "信令恢复");
+      parts.push(
+        c.signalBlocked ? tr("Signaling partition") : tr("Signaling restored"),
+      );
   } else {
-    if (c.path) parts.push("路径 → " + c.path.join(" → "));
-    if (c.rebind) parts.push("更换 UDP 端口");
+    if (c.path) parts.push(tr("Route → ") + c.path.join(" → "));
+    if (c.rebind) parts.push(tr("Change UDP port"));
     if (c.action) parts.push(actions[c.action]);
   }
   return parts.map((x) => `<div>${esc(x)}</div>`).join("");
@@ -198,13 +201,17 @@ export function preview(plan, t) {
   }
 }
 export function timeline(plan) {
-  $("dimensions").textContent =
-    plan.peers.length + " 客户端 · " + plan.links.length + " 链路";
-  $("steps").textContent = plan.timeline.length + " 次变化";
+  $("dimensions").textContent = tr("Clients {count} · Links {links}", {
+    count: plan.peers.length,
+    links: plan.links.length,
+  });
+  $("steps").textContent = tr("Changes {count}", {
+    count: plan.timeline.length,
+  });
   $("seek").max = String(plan.durationMs);
   $("duration").textContent = seconds(plan.durationMs);
   $("timeline").innerHTML = plan.timeline.length
-    ? `<div class="scroll"><table><thead><tr><th>相对时间</th><th>对象</th><th>变更内容</th><th></th></tr></thead>
- <tbody>${plan.timeline.map((c, i) => `<tr data-index="${i}"><td><button class="text" data-at="${c.atMs}">${seconds(c.atMs)}</button></td><td><code>${esc(c.link || c.peer)}</code></td><td>${effects(c)}</td><td><button data-step="${i}">编辑</button></td></tr>`).join("")}</tbody></table></div>`
-    : '<p class="empty">保持初始链路参数。添加变化可以在实验中隔离网络或切换路径。</p>';
+    ? `<div class="scroll"><table><thead><tr><th>${tr("Relative time")}</th><th>${tr("Target")}</th><th>${tr("Changes")}</th><th></th></tr></thead>
+ <tbody>${plan.timeline.map((c, i) => `<tr data-index="${i}"><td><button class="text" data-at="${c.atMs}">${seconds(c.atMs)}</button></td><td><code>${esc(c.link || c.peer)}</code></td><td>${effects(c)}</td><td><button data-step="${i}">${tr("Edit")}</button></td></tr>`).join("")}</tbody></table></div>`
+    : `<p class="empty">${tr("Initial link settings stay in effect. Add a change to isolate traffic or switch paths during the test.")}</p>`;
 }

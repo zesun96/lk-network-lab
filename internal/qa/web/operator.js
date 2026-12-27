@@ -1,19 +1,25 @@
+import { t as tx, labels, bindLanguage, locale } from "./ui/portal.js";
 const $ = (id) => document.getElementById(id);
-const modes = { relay: "独立", group: "共享", direct: "直连", vpn: "专网" };
-const states = {
-  starting: "准备",
-  ramp: "入会",
-  warming: "等待收流",
-  holding: "稳态",
-  draining: "收尾",
-  reconciling: "对账",
-  isolating: "隔离实验中",
-  passed: "通过",
-  interrupted: "中断",
-  failed: "失败",
-  canceled: "已停止",
-  incomplete: "观测不完整",
-};
+const modes = labels({
+  relay: "Private",
+  group: "Shared",
+  direct: "Direct path",
+  vpn: "VPN",
+});
+const states = labels({
+  starting: "Preparing",
+  ramp: "Joining",
+  warming: "Waiting for media",
+  holding: "Steady state",
+  draining: "Finishing",
+  reconciling: "Reconciling",
+  isolating: "Isolated run active",
+  passed: "Passed",
+  interrupted: "Interrupted",
+  failed: "Failed",
+  canceled: "Stopped",
+  incomplete: "Incomplete observations",
+});
 const shown = (id, yes) => {
   $(id).hidden = !yes;
 };
@@ -74,7 +80,7 @@ function say(text) {
   notice = setTimeout(() => shown("message", false), 5700);
 }
 function time(t) {
-  return new Date(t).toLocaleString("zh-CN", { hour12: false });
+  return new Date(t).toLocaleString(locale(), { hourCycle: "h23" });
 }
 async function api(path, body) {
   const res = await fetch(path.startsWith("/") ? path : "/qa/" + path, {
@@ -85,7 +91,7 @@ async function api(path, body) {
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 403 && path === "overview") login(true);
-    throw Error(data.error || "服务暂时不可用");
+    throw Error(data.error || tx("Service temporarily unavailable"));
   }
   return res.json();
 }
@@ -105,7 +111,9 @@ document
   .querySelectorAll("[data-tab]")
   .forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
 function codes(list) {
-  $("codes").replaceChildren(elem("small", "请保存邀请，刷新后不再显示"));
+  $("codes").replaceChildren(
+    elem("small", tx("Save these invites. They disappear on refresh.")),
+  );
   list.forEach((code) => {
     const link = location.origin + "/#invite=" + code;
     const row = elem("div");
@@ -116,9 +124,9 @@ function codes(list) {
     v.onclick = () => v.select();
     row.append(
       v,
-      button("复制链接", async () => {
+      button(tx("Copy link"), async () => {
         await navigator.clipboard.writeText(link);
-        say("邀请链接已复制");
+        say(tx("Invite link copied"));
       }),
     );
     $("codes").append(row);
@@ -129,7 +137,7 @@ form("invite", async (q) => {
   q.minutes = +q.minutes;
   const data = await api("invite", q);
   codes(data.codes);
-  say("已生成测试批次 " + data.runId);
+  say(tx("Created batch ") + data.runId);
   await refresh();
 });
 function seatRow(s, calls, expired) {
@@ -141,10 +149,13 @@ function seatRow(s, calls, expired) {
     const last = s.attempts?.at(-1);
     if (last?.failure)
       who.append(
-        elem("small", "上次入会失败 · " + last.failure + " · " + time(last.at)),
+        elem(
+          "small",
+          tx("Last join failed · ") + last.failure + " · " + time(last.at),
+        ),
       );
     who.append(
-      button("批次清单", async () =>
+      button(tx("Batch manifest"), async () =>
         download(await api("run?id=" + s.runId), s.runId + ".json"),
       ),
     );
@@ -156,7 +167,7 @@ function seatRow(s, calls, expired) {
       latest.room,
       stamp - 15000,
       Math.min(Date.now(), s.expires * 1000 + 5000),
-      "会议观测 ↗",
+      tx("Observer ↗"),
     );
     who.append(link);
   }
@@ -164,19 +175,19 @@ function seatRow(s, calls, expired) {
   cell(
     tr,
     expired
-      ? "已失效"
+      ? tx("Expired")
       : calls
         ? calls.signaling
-          ? "在线"
-          : "待连接"
+          ? tx("Online")
+          : tx("Waiting to connect")
         : s.redeemed
-          ? "已兑换"
-          : "待兑换",
+          ? tx("Redeemed")
+          : tx("Not yet redeemed"),
   );
   const tools = cell(tr);
   if (calls && calls.mode !== "direct") {
     tools.append(
-      button("控制", () => {
+      button(tx("Control"), () => {
         chosen = calls.joinId;
         pick(calls);
         $("control").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -184,13 +195,17 @@ function seatRow(s, calls, expired) {
     );
   }
   for (const [text, renew] of [
-    ["续发", true],
-    ["撤销", false],
+    [tx("Reissue"), true],
+    [tx("Revoke"), false],
   ]) {
     if (!renew && expired) continue;
     tools.append(
       button(text, async () => {
-        if (!confirm(text + "后，此用户当前的测试连接会断开。是否继续？"))
+        if (
+          !confirm(
+            text + tx(" will end this tester’s current connection. Continue?"),
+          )
+        )
           return;
         const ret = await api("access", { id: s.id, renew });
         if (ret.code) codes([ret.code]);
@@ -212,32 +227,37 @@ function pick(c) {
   $("picked").textContent = c.user + " · " + c.joinId;
   $("pathstats").textContent =
     (c.transport ? c.transport + " · " : "") +
-    "上行 " +
+    tx("Up ") +
     c.up.packets +
-    " 包 · 下行 " +
+    tx(" packets · Down ") +
     c.down.packets +
-    " 包 · " +
+    tx(" packets · ") +
     c.network +
     " · " +
-    (c.verified ? "双向流量已确认" : "未确认受控路径") +
+    (c.verified
+      ? tx("Traffic verified in both directions")
+      : tx("Controlled path unverified")) +
     (c.ends
-      ? " · 剩余 " +
+      ? tx(" · Remaining ") +
         Math.max(0, Math.ceil((c.ends - Date.now()) / 1000)) +
-        " 秒"
+        tx(" s")
       : "");
 }
 const factors = [
-  ["delayMs", "延迟 ms", 3000],
-  ["jitterMs", "抖动 ms", 1000],
-  ["lossPct", "丢包 %", 100],
-  ["burstPackets", "突发包数", 200],
-  ["kbps", "限速 kbps", 1000000],
-  ["queueMs", "队列 ms", 3000],
-  ["reorderPct", "乱序 %", 100],
-  ["duplicatePct", "复制 %", 50],
+  ["delayMs", "Delay (ms)", 3000],
+  ["jitterMs", "Jitter (ms)", 1000],
+  ["lossPct", "Loss (%)", 100],
+  ["burstPackets", "Burst packets", 200],
+  ["kbps", "Rate limit (kbps)", 1000000],
+  ["queueMs", "Queue (ms)", 3000],
+  ["reorderPct", "Reorder (%)", 100],
+  ["duplicatePct", "Duplicate (%)", 50],
 ];
 function number(parent, title, key, value, min, max) {
-  const label = elem("label", title);
+  const label = elem("label");
+  const caption = elem("span", tx(title));
+  caption.dataset.caption = title;
+  label.append(caption);
   const i = elem("input");
   i.type = "number";
   i.name = key;
@@ -252,7 +272,10 @@ function number(parent, title, key, value, min, max) {
 for (const d of ["up", "down"]) {
   const el = elem("div");
   el.className = "stack";
-  el.append(elem("strong", d === "up" ? "上行" : "下行"));
+  const title = d === "up" ? "Upstream" : "Downstream";
+  const caption = elem("strong", tx(title));
+  caption.dataset.caption = title;
+  el.append(caption);
   for (const [key, label, max] of factors)
     number(el, label, d + key, 0, 0, max);
   $("directions").append(el);
@@ -265,7 +288,7 @@ $("controlName").onchange = () => {
 async function read(input) {
   const file = $(input).files[0];
   if (!file || file.size > 4 << 20)
-    throw Error("请选择不超过 4 MiB 的 JSON 文件");
+    throw Error(tx("Select a JSON file no larger than 4 MiB"));
   return JSON.parse(await file.text());
 }
 form("control", async (q) => {
@@ -291,10 +314,13 @@ form("control", async (q) => {
     for (const dir of ["up", "down"]) {
       const file = $(dir + "File").files[0];
       if (!file) continue;
-      if (file.size > 2 << 20) throw Error("每个轨迹文件最多 2 MiB");
+      if (file.size > 2 << 20)
+        throw Error(tx("Each trace file may be up to 2 MiB"));
       const raw = (await file.text()).trim();
       if (!raw || !/^\d+(?:\s+\d+)*$/.test(raw))
-        throw Error("请提供每行一个整数时间戳的文本文件");
+        throw Error(
+          tx("Provide a text file with one integer timestamp per line"),
+        );
       const timesMs = raw.split(/\s+/).map(Number);
       count += timesMs.length;
       v[dir] = {
@@ -303,10 +329,10 @@ form("control", async (q) => {
       };
     }
     if (count === 0 || count > 240000)
-      throw Error("请上传 1 到 240000 个发送机会");
+      throw Error(tx("Upload 1 to 240,000 send opportunities"));
   }
   await api("control", v);
-  say("已施加网络条件");
+  say(tx("Network conditions applied"));
   await refresh();
 });
 action($("restore"), async () => {
@@ -318,12 +344,12 @@ action($("restore"), async () => {
   await refresh();
 });
 const fields = [
-  ["rooms", "房间数", 1, 300],
-  ["peers", "每房人数", 2, 300],
-  ["publishers", "每房发布人数", 1, 300],
-  ["subscriptions", "每人最多订阅", 1, 16],
-  ["rate", "每秒入会人数", 1, 30],
-  ["seconds", "稳态秒数", 5, 3600],
+  ["rooms", "Room count", 1, 300],
+  ["peers", "People per room", 2, 300],
+  ["publishers", "Publishers per room", 1, 300],
+  ["subscriptions", "Subscription limit per user", 1, 16],
+  ["rate", "Joins per second", 1, 30],
+  ["seconds", "Steady state (s)", 5, 3600],
 ];
 const presets = {
   small: [2, 2, 1, 1, 4, 12],
@@ -338,7 +364,10 @@ function estimate() {
     p = +q.publishers,
     k = +q.subscriptions;
   const edges = +q.rooms * ((+q.peers - p) * k + p * Math.min(p - 1, k));
-  $("estimate").textContent = n + " 名用户 · " + edges + " 路订阅";
+  $("estimate").textContent = tx(
+    "Users {users} · Subscriptions {subscriptions}",
+    { users: n, subscriptions: edges },
+  );
 }
 function preset() {
   const a = presets[$("preset").value];
@@ -356,7 +385,9 @@ form("batch", async (q) => {
   if (
     q.peers * q.rooms > 80 &&
     !confirm(
-      "这将向专用测试 SFU 加入 " + q.peers * q.rooms + " 名用户，是否启动？",
+      tx("This adds ") +
+        q.peers * q.rooms +
+        tx(" users to the dedicated test SFU. Start?"),
     )
   )
     return;
@@ -367,7 +398,7 @@ async function scenario() {
   const p = $("scenarioFile").files.length
     ? await read("scenarioFile")
     : catalog[+$("scenarios").value];
-  if (!p) throw Error("请选择一个场景");
+  if (!p) throw Error(tx("Choose a scenario"));
   return {
     scenario: p,
     tcp: $("transport").value !== "udp",
@@ -377,23 +408,27 @@ async function scenario() {
     approximate: $("approx").checked,
   };
 }
+let renderTopology;
 async function compile() {
   const k = await scenario();
   const t = await api("task", { kind: "preflight", kernel: k });
-  $("topology").replaceChildren(
-    elem(
-      "h3",
-      t.namespaces +
-        " 个网络空间 · " +
-        t.vethPairs +
-        " 对 veth · " +
-        t.bridges +
-        " 个网桥",
-    ),
-  );
-  for (const p of k.scenario.peers)
-    $("topology").append(elem("p", [p.id, ...p.path, "SFU"].join("  →  ")));
-  for (const w of t.warnings || []) $("topology").append(elem("strong", w));
+  renderTopology = () => {
+    $("topology").replaceChildren(
+      elem(
+        "h3",
+        t.namespaces +
+          tx(" namespaces · ") +
+          t.vethPairs +
+          tx(" veth pairs · ") +
+          t.bridges +
+          tx(" bridges"),
+      ),
+    );
+    for (const p of k.scenario.peers)
+      $("topology").append(elem("p", [p.id, ...p.path, "SFU"].join("  →  ")));
+    for (const w of t.warnings || []) $("topology").append(elem("strong", w));
+  };
+  renderTopology();
   return k;
 }
 action($("compile"), compile);
@@ -531,7 +566,7 @@ function chart(d, title, data, series) {
   pos.min = 0;
   pos.max = data.length - 1;
   pos.value = pos.max;
-  pos.setAttribute("aria-label", title + " · 时间");
+  pos.setAttribute("aria-label", title + tx(" · Time"));
   const key = elem("div");
   key.className = "actions";
   function draw() {
@@ -541,7 +576,7 @@ function chart(d, title, data, series) {
     cursor.setAttribute("x2", x(i));
     key.replaceChildren(elem("strong", (v.atMs / 1000).toFixed(1) + " s"));
     for (const [j, [label, get]] of series.entries()) {
-      const name = elem("span", label + " " + get(v).toLocaleString("zh-CN"));
+      const name = elem("span", label + " " + get(v).toLocaleString(locale()));
       name.className = "series series-" + j;
       key.append(name);
     }
@@ -563,25 +598,25 @@ function capacity(d, j) {
     p = x.plan,
     h = j.history || [];
   counts(d, [
-    ["SDK 在线", x.active + " / " + p.rooms * p.peers],
-    ["SFU 在线", x.serverActive < 0 ? "未核对" : x.serverActive],
-    ["收流 / 订阅", x.recentEdges + " / " + x.edges],
-    ["入会 P95", x.joinP95Ms + " ms"],
-    ["首包 P95", x.firstRtpP95Ms + " ms"],
-    ["观测房间", x.observerRooms + " / " + p.rooms],
+    [tx("SDK online"), x.active + " / " + p.rooms * p.peers],
+    [tx("SFU online"), x.serverActive < 0 ? tx("Unverified") : x.serverActive],
+    [tx("Received / subscribed"), x.recentEdges + " / " + x.edges],
+    [tx("Join P95"), x.joinP95Ms + " ms"],
+    [tx("First packet P95"), x.firstRtpP95Ms + " ms"],
+    [tx("Observed rooms"), x.observerRooms + " / " + p.rooms],
   ]);
   d.append(
     elem(
       "p",
-      "观测参与者 " +
+      tx("Observed participants ") +
         x.observerPeers +
-        " 个 SID · " +
-        (x.observerPartial ? "采集不完整" : "查询未截断") +
+        tx(" SIDs · ") +
+        (x.observerPartial ? tx("Incomplete data") : tx("Query complete")) +
         " · " +
         x.reconnects +
-        " 次重连 · " +
+        tx(" reconnects · ") +
         x.failed +
-        " 次失败",
+        tx(" failures"),
     ),
   );
   if (j.pressure) {
@@ -589,53 +624,61 @@ function capacity(d, j) {
     const summary = elem(
       "p",
       [
-        "QA 采集器 · 已写入 " + b.rows + " 行",
-        "写入中峰值 " +
+        tx("QA collector · Written ") + b.rows + tx(" rows"),
+        tx("Peak pending ") +
           b.peakPendingRows +
           " / " +
           b.limits.maxPendingRows +
-          " 行",
-        "拒绝 " + b.rejected,
-        "写入失败 " + b.storageErrors + " / " + b.limits.maxStorageErrors,
-        "采样 " + b.samples + " 次",
-        "采样失败 " + b.metricsFailures,
-        ...(b.counterResets ? ["计数重置 " + b.counterResets + " 次"] : []),
+          tx(" rows"),
+        tx("Rejected ") + b.rejected,
+        tx("Write errors ") +
+          b.storageErrors +
+          " / " +
+          b.limits.maxStorageErrors,
+        tx("Samples ") + b.samples + tx(" checks"),
+        tx("Failed samples ") + b.metricsFailures,
+        ...(b.counterResets
+          ? [tx("Counter resets ") + b.counterResets + tx(" checks")]
+          : []),
         ...(b.minFreeMiB
           ? [
-              "最低可用 " +
+              tx("Minimum available ") +
                 b.minFreeMiB +
-                " MiB（下限 " +
+                tx(" MiB (limit ") +
                 b.limits.minAvailableMiB +
                 " MiB）",
             ]
           : []),
       ].join(" · "),
     );
-    summary.title = "全机 QA 采集器在任务期间的计数，包含其他测试会话。";
+    summary.title = tx(
+      "Host-wide QA collector counters during this job include other test sessions.",
+    );
     d.append(summary);
-    if (b.stopReason) d.append(elem("p", "触发压测保护 · " + b.stopReason));
+    if (b.stopReason)
+      d.append(elem("p", tx("Load protection triggered · ") + b.stopReason));
   }
-  chart(d, "入会与订阅", h, [
-    ["在线", (v) => v.active],
-    ["近期收流", (v) => v.recentEdges],
-    ["接收端", (v) => v.receivers],
+  chart(d, tx("Joins and subscriptions"), h, [
+    [tx("Online"), (v) => v.active],
+    [tx("Recent streams"), (v) => v.recentEdges],
+    [tx("Receivers"), (v) => v.receivers],
   ]);
-  chart(d, "接收端合计码率 · Mbps", h, [
-    ["视频有效负载", (v) => Math.round(v.receivedKbps / 10) / 100],
+  chart(d, tx("Aggregate receiver bitrate · Mbps"), h, [
+    [tx("Video payload"), (v) => Math.round(v.receivedKbps / 10) / 100],
   ]);
   const services = Object.keys(h.at(-1)?.services || {});
   if (services.length) {
     const names = {
-      worker: "压测端",
-      sfu: "测试 SFU",
-      collector: "采集器",
-      ch: "数据库",
-      portal: "管理台",
-      device: "专网 SFU",
+      worker: tx("Load clients"),
+      sfu: tx("Test SFU"),
+      collector: tx("Collector"),
+      ch: tx("Database"),
+      portal: tx("Console"),
+      device: tx("VPN SFU"),
     };
     chart(
       d,
-      "本机 CPU · 核",
+      tx("Local CPU · cores"),
       h,
       services.map((k) => [
         names[k] || k,
@@ -644,7 +687,7 @@ function capacity(d, j) {
     );
     chart(
       d,
-      "本机内存 · MiB",
+      tx("Local memory · MiB"),
       h,
       services.map((k) => [
         names[k] || k,
@@ -654,15 +697,22 @@ function capacity(d, j) {
   }
   if (!x.observed?.length) return;
   const list = elem("details");
-  list.append(elem("summary", "逐房对账 · 点击房间查看当时的媒体流与重连记录"));
+  list.append(
+    elem(
+      "summary",
+      tx(
+        "Room reconciliation · Select a room to review media and reconnects at that time",
+      ),
+    ),
+  );
   const add = table(list, [
-    "房间",
-    "SID 数",
-    "上行 MB",
-    "下行 MB",
+    tx("Room"),
+    tx("SIDs"),
+    tx("Up MB"),
+    tx("Down MB"),
     "RTX MB",
     "NACK",
-    "来源",
+    tx("Source"),
   ]);
   const mb = (n) => (n / 1000000).toFixed(2);
   for (const r of x.observed)
@@ -677,8 +727,12 @@ function capacity(d, j) {
     ]);
   d.append(list);
 }
+let openedJob;
 async function details(id) {
-  const j = await api("job?id=" + id);
+  openedJob = await api("job?id=" + id);
+  renderDetails(openedJob);
+}
+function renderDetails(j) {
   const d = $("detail");
   d.replaceChildren(elem("h2", j.id + " · " + states[j.stage]));
   if (j.error) d.append(elem("p", j.error));
@@ -689,24 +743,30 @@ async function details(id) {
     const last = r.windows?.at(-1)?.clients || [];
     if (last.length) {
       const colors = last.map((c, i) => [c.id, (v) => v.clients[i].maxGapMs]);
-      chart(d, "各端最大 RTP 间隔 · ms", r.windows, colors);
+      chart(d, tx("Longest RTP gap per client · ms"), r.windows, colors);
       chart(
         d,
-        "累计接收 RTP 包",
+        tx("Total RTP packets received"),
         r.windows,
         last.map((c, i) => [c.id, (v) => v.clients[i].packets]),
       );
       if (last.some((c) => c.probePackets))
         chart(
           d,
-          "校准流 RTT · ms",
+          tx("Calibration RTT · ms"),
           r.windows,
           last.map((c, i) => [c.id, (v) => v.clients[i].probeRttMs || 0]),
         );
     }
     metrics.textContent = [
-      "资源回收  " + (r.released ? "已确认" : "未确认"),
-      "SFU 样本 " + r.sfuSamples + "   RTX " + r.rtx + " B   NACK " + r.nacks,
+      tx("Resource cleanup  ") +
+        (r.released ? tx("Confirmed") : tx("Unconfirmed")),
+      tx("SFU samples ") +
+        r.sfuSamples +
+        "   RTX " +
+        r.rtx +
+        " B   NACK " +
+        r.nacks,
       ...last.map(
         (c) =>
           c.id +
@@ -714,7 +774,7 @@ async function details(id) {
           c.state +
           "   " +
           c.packets +
-          " 包   最大间隔 " +
+          tx(" packets   Max gap ") +
           c.maxGapMs +
           " ms",
       ),
@@ -723,13 +783,13 @@ async function details(id) {
         .map(
           (c) =>
             c.id +
-            "  校准流 " +
+            tx("  Calibration ") +
             c.probePackets +
-            " 包 · 乱序 " +
+            tx(" packets · Reordered ") +
             (c.probeReordered || 0) +
-            " · 重复 " +
+            tx(" · Duplicates ") +
             (c.probeDuplicates || 0) +
-            " · 序号缺口 " +
+            tx(" · Sequence gaps ") +
             (c.probeHoles || 0) +
             " · RTT " +
             (c.probeRttMs || 0) +
@@ -738,11 +798,11 @@ async function details(id) {
       ...Object.entries(r.links || {}).map(
         ([id, c]) =>
           id +
-          "  发送 " +
+          tx("  Sent ") +
           c.packets +
-          " 包 · 队列丢弃 " +
+          tx(" packets · Queue drops ") +
           c.drops +
-          " · 分区阻断 " +
+          tx(" · Blocked by isolation ") +
           c.blocked,
       ),
       ...(r.mappings || []).map(
@@ -753,16 +813,20 @@ async function details(id) {
           "  " +
           m.address +
           "  " +
-          (m.ports || "直路由") +
-          " · SFU 入口 " +
+          (m.ports || tx("Direct routing")) +
+          tx(" · SFU ingress ") +
           m.packets +
-          " 包",
+          tx(" packets"),
       ),
       ...Object.entries(r.udpAttempts || {}).map(
-        ([id, n]) => id + "   TCP 通路建立 · UDP 探测被拦截 " + n + " 包",
+        ([id, n]) =>
+          id +
+          tx("   TCP connected · Blocked UDP probes ") +
+          n +
+          tx(" packets"),
       ),
       ...Object.entries(r.signalDrops || {}).map(
-        ([id, n]) => id + " 屏蔽信令 " + n + " 包",
+        ([id, n]) => id + tx(" Signaling blocked ") + n + tx(" packets"),
       ),
       ...(r.warnings || []),
     ].join("\n");
@@ -772,9 +836,9 @@ async function details(id) {
   }
   d.append(
     metrics,
-    button("下载完整报告", () => download(j, j.id + ".json")),
-    button("按原任务重测", async () => {
-      if (confirm("确认以相同参数重测？")) {
+    button(tx("Download full report"), () => download(j, j.id + ".json")),
+    button(tx("Retest original job"), async () => {
+      if (confirm(tx("Run again with the same settings?"))) {
         await api("task", j.task);
         await refresh();
       }
@@ -788,95 +852,94 @@ function jobs(list) {
   const x = list.find((j) => j.load)?.load;
   if (x)
     metrics("live", [
-      ["SDK 连接", x.active],
-      ["SFU 活跃", x.serverActive < 0 ? "待核对" : x.serverActive],
-      ["实际订阅", x.edges],
-      ["近期收流", x.recentEdges],
-      ["入会 P95", x.joinP95Ms + " ms"],
-      ["观测房间", x.observerRooms],
+      [tx("SDK connections"), x.active],
+      [
+        tx("Active SFU sessions"),
+        x.serverActive < 0 ? tx("Pending verification") : x.serverActive,
+      ],
+      [tx("Active subscriptions"), x.edges],
+      [tx("Recent streams"), x.recentEdges],
+      [tx("Join P95"), x.joinP95Ms + " ms"],
+      [tx("Observed rooms"), x.observerRooms],
     ]);
   $("tasks").replaceChildren(
     ...list.map((j) => {
       const tr = elem("tr");
       cell(tr, j.id).append(elem("small", time(j.start)));
-      cell(tr, j.task.kind === "load" ? "批量入会" : "Linux 网络");
+      cell(tr, j.task.kind === "load" ? tx("Bulk joins") : tx("Linux network"));
       cell(tr, states[j.stage] || j.stage);
       cell(
         tr,
         j.error ||
           (j.load
-            ? j.load.joined + " 人入会 · " + j.load.recentEdges + " 路收流"
-            : "独立拓扑"),
+            ? j.load.joined +
+              tx(" joined · ") +
+              j.load.recentEdges +
+              tx(" streams received")
+            : tx("Isolated topology")),
       );
-      cell(tr).append(button("查看", () => details(j.id)));
+      cell(tr).append(button(tx("View"), () => details(j.id)));
       return tr;
     }),
   );
 }
-const reasons = {
-  active: "执行中",
-  expired: "到期恢复",
-  left: "已离会",
-  restored: "手动恢复",
-  interrupted: "服务中断",
-  failed: "施加失败",
-  replaced: "条件切换",
-};
-const networks = {
-  media: "下行隔离",
-  signal: "信令隔离",
-  switch: "重绑",
-  offline: "离线",
-  slots: "发送机会",
-  delay: "延迟",
-  loss: "突发丢包",
-  limited: "限速",
-  reorder: "乱序",
-  custom: "自定义",
-  replay: "现场拟合",
-};
+const reasons = labels({
+  active: "Running",
+  expired: "Expired and restored",
+  left: "Left meeting",
+  restored: "Restored manually",
+  interrupted: "Service interrupted",
+  failed: "Apply failed",
+  replaced: "Conditions changed",
+});
+const networks = labels({
+  media: "Downstream isolation",
+  signal: "Signaling isolation",
+  switch: "Rebind",
+  offline: "Offline",
+  slots: "Send opportunities",
+  delay: "Delay",
+  loss: "Burst loss",
+  limited: "Rate cap",
+  reorder: "Reordering",
+  custom: "Custom",
+  replay: "Fitted trace",
+});
 function trials(list, sessions, seats) {
   const sel = $("retryTarget"),
     current = sel.value;
   const verified = sessions.filter((c) => c.verified);
-  const options = verified.map((c) => {
-    const s = seats.find((s) => s.id === c.user);
-    return new Option(
-      [s?.room, s?.name || c.user, modes[c.mode], c.joinId.slice(-6)].join(
-        " · ",
-      ),
-      c.joinId,
-    );
-  });
-  if (
-    verified
-      .map((c) => c.joinId)
-      .sort()
-      .join() !== sel.dataset.key
-  ) {
+  const key = [locale(), ...verified.map((c) => c.joinId).sort()].join();
+  if (key !== sel.dataset.key) {
+    const options = verified.map((c) => {
+      const s = seats.find((s) => s.id === c.user);
+      return new Option(
+        [s?.room, s?.name || c.user, modes[c.mode], c.joinId.slice(-6)].join(
+          " · ",
+        ),
+        c.joinId,
+      );
+    });
     sel.replaceChildren(
-      new Option("选择已验证媒体路径的在线会话", ""),
+      new Option(tx("Choose an online session with a verified media path"), ""),
       ...options,
     );
     if (options.some((o) => o.value === current)) sel.value = current;
-    sel.dataset.key = verified
-      .map((c) => c.joinId)
-      .sort()
-      .join();
+    sel.dataset.key = key;
   }
   const root = $("trials");
   root.replaceChildren();
   if (!list.length) {
-    root.append(elem("p", "等待首次网络测试"));
+    root.append(elem("p", tx("Waiting for the first network test")));
     return;
   }
   const add = table(root, [
-    "时间与会话",
-    "房间",
-    "条件",
-    "恢复",
-    "阻断 / 丢失 / 溢出",
-    "操作",
+    tx("Time and session"),
+    tx("Room"),
+    tx("Conditions"),
+    tx("Restoration"),
+    tx("Blocked / lost / overflow"),
+    tx("Actions"),
   ]);
   for (const r of list) {
     const target = seats.find((s) => s.id === r.user);
@@ -889,7 +952,7 @@ function trials(list, sessions, seats) {
       " · " +
       r.durationMs / 1000 +
       " s" +
-      (r.shared ? " · 共享" : "");
+      (r.shared ? tx(" · Shared") : "");
     const room = binding
       ? observerLink(
           binding.room,
@@ -903,31 +966,33 @@ function trials(list, sessions, seats) {
       elem("small", (target?.name || r.user) + " · " + r.joinId.slice(-6)),
     );
     actions.append(
-      button("下载", async () =>
+      button(tx("Download"), async () =>
         download(await api("trial?id=" + r.id), r.id + ".json"),
       ),
     );
     if (r.reason !== "active") {
       actions.append(
-        button("重测", async () => {
+        button(tx("Retest"), async () => {
           const joinId = sel.value;
-          if (!joinId) throw Error("请先选择目标会话");
+          if (!joinId) throw Error(tx("Select a target session first"));
           const user = verified.find((c) => c.joinId === joinId);
           if (!user || (r.shared && user.mode !== "group"))
-            throw Error("请选择对应的共享出口会话");
+            throw Error(tx("Choose a session on the matching shared gateway"));
           if (
             !confirm(
-              "将「" +
+              tx("Apply “") +
                 title +
-                "」施加到 " +
+                tx("” to ") +
                 sel.selectedOptions[0].text +
-                (r.shared ? " 所在房间的全部共享出口成员" : "") +
-                "，是否继续？",
+                (r.shared
+                  ? tx(" and all users of the same shared room gateway")
+                  : "") +
+                tx(". Continue?"),
             )
           )
             return;
           await api("control", { repeat: r.id, joinId });
-          say("已按原参数开始重测");
+          say(tx("Retest started with original settings"));
           await refresh();
         }),
       );
@@ -948,55 +1013,60 @@ async function refresh() {
   try {
     const info = await api("overview");
     login(false);
-    $("deviceNetwork").disabled = !info.deviceNetwork;
-    const sessions = info.calls || [],
-      seats = info.seats || [];
-    $("online").textContent =
-      sessions.filter((c) => c.signaling).length + " 人在线";
-    $("people").replaceChildren();
-    $("expired").replaceChildren();
-    for (const s of seats) {
-      const exp = s.revoked || s.expires * 1000 < Date.now();
-      $(exp ? "expired" : "people").append(
-        seatRow(
-          s,
-          sessions.find((c) => c.user === s.id),
-          exp,
-        ),
-      );
-    }
-    if (!$("people").children.length) {
-      const row = elem("tr");
-      cell(row, "暂无有效邀请").colSpan = 4;
-      $("people").append(row);
-    }
-    pick(sessions.find((c) => c.joinId === chosen));
-    jobs(info.jobs || []);
-    trials(info.trials || [], sessions, seats);
-    $("kernelState").textContent = info.kernel
-      ? "已配置隔离执行器"
-      : "尚未配置隔离执行器，可检查拓扑";
-    $("history").replaceChildren(
-      ...(info.events || [])
-        .slice(-150)
-        .reverse()
-        .map((e) => {
-          const tr = elem("tr");
-          for (const v of [time(e.at), e.actor, e.event, e.target, e.detail])
-            cell(tr, v || "—");
-          return tr;
-        }),
-    );
+    overview = info;
+    renderOverview(info);
     if (!catalog.length) {
       const res = await api("/lab/api/catalog");
       catalog = res.presets;
       $("scenarios").replaceChildren(
-        ...catalog.map((s, i) => new Option(s.name, String(i))),
+        ...catalog.map((s, i) => new Option(tx(s.name), String(i))),
       );
     }
   } finally {
     busy = false;
   }
+}
+let overview;
+function renderOverview(info) {
+  $("deviceNetwork").disabled = !info.deviceNetwork;
+  const sessions = info.calls || [],
+    seats = info.seats || [];
+  $("online").textContent =
+    sessions.filter((c) => c.signaling).length + tx(" online");
+  $("people").replaceChildren();
+  $("expired").replaceChildren();
+  for (const s of seats) {
+    const exp = s.revoked || s.expires * 1000 < Date.now();
+    $(exp ? "expired" : "people").append(
+      seatRow(
+        s,
+        sessions.find((c) => c.user === s.id),
+        exp,
+      ),
+    );
+  }
+  if (!$("people").children.length) {
+    const row = elem("tr");
+    cell(row, tx("No active invites")).colSpan = 4;
+    $("people").append(row);
+  }
+  pick(sessions.find((c) => c.joinId === chosen));
+  jobs(info.jobs || []);
+  trials(info.trials || [], sessions, seats);
+  $("kernelState").textContent = info.kernel
+    ? tx("Isolated runner configured")
+    : tx("No isolated runner. You can still check the topology.");
+  $("history").replaceChildren(
+    ...(info.events || [])
+      .slice(-150)
+      .reverse()
+      .map((e) => {
+        const tr = elem("tr");
+        for (const v of [time(e.at), e.actor, e.event, e.target, e.detail])
+          cell(tr, v || "—");
+        return tr;
+      }),
+  );
 }
 form("signin", async () => {
   await api("login", { admin: true, code: $("key").value });
@@ -1007,10 +1077,29 @@ action($("logout"), async () => {
   await api("logout", {});
   location.reload();
 });
+bindLanguage(() => {
+  for (const el of document.querySelectorAll("[data-caption]")) {
+    el.textContent = tx(el.dataset.caption);
+  }
+  const note = $("codes").querySelector("small");
+  if (note)
+    note.textContent = tx("Save these invites. They disappear on refresh.");
+  for (const b of $("codes").querySelectorAll("button"))
+    b.textContent = tx("Copy link");
+  for (const [i, option] of [...$("scenarios").options].entries()) {
+    if (catalog[i]) option.textContent = tx(catalog[i].name);
+  }
+  estimate();
+  if (!$("dashboard").hidden) {
+    if (overview) renderOverview(overview);
+    if (openedJob) renderDetails(openedJob);
+    renderTopology?.();
+  }
+});
 refresh().catch(() => login(true));
 setInterval(() => {
   if (!$("dashboard").hidden)
     refresh().catch(() => {
-      $("online").textContent = "等待重新连接";
+      $("online").textContent = tx("Waiting to reconnect");
     });
 }, 2500);

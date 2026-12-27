@@ -15,6 +15,7 @@ import (
 
 	"lk-network-lab/internal/replay"
 	"lk-network-lab/internal/scenario"
+	"lk-network-lab/internal/ui"
 )
 
 var buildLabel = regexp.MustCompile(`^[a-zA-Z0-9._+-]{0,64}$`)
@@ -409,6 +410,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	a, tester := s.store.lookup(token(r, "qa-session"))
 	route := r.Method + " " + r.URL.Path
 	switch route {
+	case "GET /ui/language.js", "GET /ui/portal.js":
+		ui.ServeJS(w, r)
+		return
 	case "GET /", "GET /admin", "GET /qa.css", "GET /operator.js":
 		file := r.URL.Path[1:]
 		if file == "admin" && ip != s.cfg.OperatorIP {

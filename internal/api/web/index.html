@@ -1,63 +1,76 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>网络实验室 · LiveKit</title>
+    <title data-i18n>Network lab · LiveKit</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <header>
-      <div class="brand">
+      <div data-i18n class="brand">
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <path d="M8 12 18 6l10 6v12l-10 6-10-6Z M8 12l10 6 10-6M18 18v12" />
           <circle cx="18" cy="18" r="3" /></svg
-        >网络实验室 <small>LIVEKIT</small>
+        >Network lab <small>LIVEKIT</small>
       </div>
-      <span id="health" role="status">正在连接</span
-      ><a id="return" href="/" hidden>返回观测台 ↗</a>
+      <span data-i18n id="health" role="status">Connecting</span
+      ><a data-i18n id="return" href="/" hidden>Back to Observer ↗</a>
+      <select data-i18n id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
     </header>
     <div class="layout">
       <aside>
         <div class="side-title library-title">
-          <h2>我的场景 <span id="scene-count"></span></h2>
-          <button class="text" id="refresh-scenes" aria-label="刷新我的场景">
-            刷新
+          <h2 data-i18n>My scenarios <span id="scene-count"></span></h2>
+          <button
+            data-i18n
+            class="text"
+            id="refresh-scenes"
+            aria-label="Refresh my scenarios"
+          >
+            Refresh
           </button>
         </div>
-        <div id="scenarios" aria-label="我的场景"></div>
+        <div data-i18n id="scenarios" aria-label="My scenarios"></div>
         <div class="side-title">
-          <h2>预设场景</h2>
+          <h2 data-i18n>Presets</h2>
           <span id="count"></span>
         </div>
         <div id="presets"></div>
         <div class="side-title">
-          <h2>最近实验</h2>
+          <h2 data-i18n>Recent runs</h2>
           <span id="history-count"></span>
         </div>
         <div id="history"></div>
       </aside>
       <main>
         <div class="row top">
-          <div class="tabs" role="navigation" aria-label="实验视图">
-            <button id="tab-edit" class="active" data-tab="edit">
-              场景编排
+          <div data-i18n class="tabs" role="navigation" aria-label="Lab views">
+            <button data-i18n id="tab-edit" class="active" data-tab="edit">
+              Scenario editor
             </button>
-            <button id="tab-report" data-tab="report">实验报告</button>
-            <button id="tab-compare" data-tab="compare">回归对比</button>
+            <button data-i18n id="tab-report" data-tab="report">
+              Run report
+            </button>
+            <button data-i18n id="tab-compare" data-tab="compare">
+              Compare runs
+            </button>
           </div>
           <div class="row tools">
-            <button id="new-scene">＋ 新增场景</button>
-            <button id="import">导入现场 / 场景</button>
+            <button data-i18n id="new-scene">＋ New scenario</button>
+            <button data-i18n id="import">Import trace / scenario</button>
             <input
               type="file"
               id="upload"
               accept=".json,application/json"
               hidden
             />
-            <button id="export">导出场景</button>
-            <button id="json">编辑 JSON</button>
+            <button data-i18n id="export">Export scenario</button>
+            <button data-i18n id="json">Edit JSON</button>
           </div>
         </div>
         <div id="notice" role="alert" hidden></div>
@@ -70,41 +83,44 @@
               <div id="subtitle" class="sub"></div>
               <div class="row scene-actions">
                 <span id="scene-state" class="sub" role="status"></span>
-                <button class="primary" id="save-scene" hidden>保存场景</button>
-                <button id="copy-scene">拷贝场景</button>
-                <button class="danger" id="delete-scene" hidden>
-                  删除场景
+                <button data-i18n class="primary" id="save-scene" hidden>
+                  Save scenario
+                </button>
+                <button data-i18n id="copy-scene">Duplicate</button>
+                <button data-i18n class="danger" id="delete-scene" hidden>
+                  Delete scenario
                 </button>
               </div>
             </div>
             <div class="row">
-              <label class="compact"
-                >轮次
+              <label data-i18n class="compact"
+                >Runs
                 <input type="number" id="repeat" min="1" max="20" value="1"
               /></label>
-              <label class="compact" id="candidate-label" hidden
-                ><input id="candidate" type="checkbox" />双构建 A/B</label
+              <label data-i18n class="compact" id="candidate-label" hidden
+                ><input id="candidate" type="checkbox" />A/B builds</label
               >
-              <button class="primary" id="run">▶ 开始实验</button>
+              <button data-i18n class="primary" id="run">▶ Start test</button>
             </div>
           </div>
           <div id="capture" hidden></div>
           <div class="panel">
             <div class="panel-head">
-              <h2>网络拓扑</h2>
+              <h2 data-i18n>Network topology</h2>
               <span class="badge" id="dimensions"></span>
               <div class="row push">
-                <button id="new-peer">＋ 客户端</button>
-                <button id="new-link">＋ 链路</button>
-                <button id="settings">场景设置</button>
+                <button data-i18n id="new-peer">＋ Client</button>
+                <button data-i18n id="new-link">＋ Link</button>
+                <button data-i18n id="settings">Scenario settings</button>
               </div>
             </div>
             <div id="map" class="map"></div>
             <div class="timeline-control">
               <output id="time">0 s</output>
               <input
+                data-i18n
                 type="range"
-                aria-label="预览网络时刻"
+                aria-label="Preview time"
                 id="seek"
                 min="0"
                 max="20000"
@@ -114,42 +130,51 @@
               <span id="duration"></span>
             </div>
             <div class="legend sub">
-              <span><i></i>畅通</span><span><i class="weak"></i>受限</span
-              ><span><i class="off"></i>隔离</span>
-              <span class="push"
-                >拖动时间轴预览，点客户端查看路径，点链路编辑当前阶段</span
+              <span data-i18n><i></i>Clear</span
+              ><span data-i18n><i class="weak"></i>Impaired</span
+              ><span data-i18n><i class="off"></i>Isolated</span>
+              <span data-i18n class="push"
+                >Scrub to preview. Select a client to inspect its route or a
+                link to edit the current stage.</span
               >
             </div>
           </div>
           <div class="panel">
             <div class="panel-head">
-              <h2>故障时间线</h2>
+              <h2 data-i18n>Fault timeline</h2>
               <span class="badge" id="steps"></span>
               <div class="row push">
-                <button id="new-action">＋ 切换路径 / 重连</button>
-                <button id="new-effect">＋ 链路变化</button>
+                <button data-i18n id="new-action">
+                  ＋ Change route / reconnect
+                </button>
+                <button data-i18n id="new-effect">＋ Link changes</button>
               </div>
             </div>
             <div id="timeline"></div>
           </div>
           <details class="help">
-            <summary>实验如何运行与隔离</summary>
-            <p>
-              每轮新建 LiveKit 服务、浏览器配置和 TURN 中继。客户端使用合成 VP8
-              视频，首帧到达后开始计时。只处理该轮回环流量，不修改宿主网卡和路由。
+            <summary data-i18n>How tests run in isolation</summary>
+            <p data-i18n>
+              Each run starts a new LiveKit server, browser profile and TURN
+              relay. Clients use synthetic VP8 video. Timing starts after the
+              first frame. Only that run’s loopback traffic is affected. Host
+              interfaces and routes are unchanged.
             </p>
-            <p>
-              上行沿客户端到 SFU
-              的路径传输，下行反向传输。共用链路的流量竞争同一方向的队列。信令可以独立隔离，延迟、带宽和丢包只作用于
-              UDP 媒体路径。随机种子固定每条链路的抽样序列，实际媒体节奏会变化。
+            <p data-i18n>
+              Upstream media follows the path from client to SFU. Downstream
+              media follows the reverse route. Shared links queue traffic by
+              direction. Signaling can be isolated separately. Delay, rate
+              limits and loss apply to UDP media only. Seeds repeat the sampling
+              sequence for each link. Actual media timing can vary.
             </p>
             <p id="builds"></p>
           </details>
         </div>
         <div id="report" hidden></div>
         <div id="compare" hidden></div>
-        <footer>
-          仅限隔离实验 · 每轮最多 8 个客户端 · 历史最多保留 60 轮或 256 MiB
+        <footer data-i18n>
+          Isolated tests only · Up to 8 clients per run · History retains up to
+          60 runs or 256 MiB
         </footer>
       </main>
     </div>
@@ -158,8 +183,8 @@
         <div class="panel-head"><h2 id="scene-heading"></h2></div>
         <div class="scene-body">
           <p id="scene-hint"></p>
-          <label id="name-label"
-            >场景名称
+          <label data-i18n id="name-label"
+            >Scenario name
             <input
               id="scene-name"
               required
@@ -168,8 +193,8 @@
             />
           </label>
           <div id="scene-options" class="grid">
-            <label
-              >实验时长 ms
+            <label data-i18n
+              >Duration (ms)
               <input
                 type="number"
                 id="scene-duration"
@@ -178,8 +203,8 @@
                 required
               />
             </label>
-            <label
-              >随机种子
+            <label data-i18n
+              >Random seed
               <input
                 type="number"
                 id="scene-seed"
@@ -189,13 +214,16 @@
               />
             </label>
           </div>
-          <p class="sub" id="scene-sharing">
-            保存在实验室服务器，获准访问该实验室的操作员都可以查看和修改。请勿填写个人信息。
+          <p data-i18n class="sub" id="scene-sharing">
+            Scenarios are saved on the lab server. All authorized operators can
+            view and edit them. Keep personal information out of scenarios.
           </p>
           <p class="error" id="scene-error" role="alert" hidden></p>
         </div>
         <div class="row form-actions">
-          <button type="button" class="push" id="scene-cancel">取消</button>
+          <button data-i18n type="button" class="push" id="scene-cancel">
+            Cancel
+          </button>
           <button type="submit" class="primary" id="scene-confirm"></button>
         </div>
       </form>
@@ -204,16 +232,26 @@
       <form id="form">
         <div class="panel-head">
           <h2 id="dialog-title"></h2>
-          <button type="button" id="dismiss" class="push" aria-label="关闭">
+          <button
+            data-i18n
+            type="button"
+            id="dismiss"
+            class="push"
+            aria-label="Close"
+          >
             ×
           </button>
         </div>
         <div id="fields"></div>
         <p id="form-error" role="alert" hidden></p>
         <div class="row form-actions">
-          <button type="button" id="delete" class="danger" hidden>删除</button
-          ><button type="button" id="cancel" class="push">取消</button
-          ><button type="submit" id="save" class="primary">保存</button>
+          <button data-i18n type="button" id="delete" class="danger" hidden>
+            Delete</button
+          ><button data-i18n type="button" id="cancel" class="push">
+            Cancel</button
+          ><button data-i18n type="submit" id="save" class="primary">
+            Save
+          </button>
         </div>
       </form>
     </dialog>

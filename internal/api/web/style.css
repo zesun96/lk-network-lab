@@ -117,7 +117,8 @@ header,
   gap: 10px;
 }
 header {
-  height: 66px;
+  flex-wrap: wrap;
+  min-height: 66px;
   background: #142f3c;
   padding: 0 30px;
   color: white;
@@ -142,6 +143,15 @@ header {
   letter-spacing: 2px;
   font-weight: 500;
   font-size: 11px;
+}
+#language {
+  width: auto;
+  padding: 6px 9px;
+  border: 1px solid #52707f;
+  border-radius: 6px;
+  background: #1c3b4d;
+  color: #fff;
+  font-size: 13px;
 }
 header a,
 #health {
@@ -212,7 +222,8 @@ aside {
   overflow: auto;
   scrollbar-width: thin;
 }
-#scenarios button {
+#scenarios button,
+#presets button {
   gap: 10px;
 }
 #scenarios button span {
@@ -225,6 +236,15 @@ aside {
 }
 #refresh-scenes {
   font-size: 12px;
+}
+#presets button span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+#presets button small {
+  flex-shrink: 0;
 }
 #presets {
   padding-bottom: 22px;
@@ -945,6 +965,9 @@ textarea {
     padding: 6px 10px;
     background: #f3f6f8;
   }
+  #presets button span {
+    white-space: nowrap;
+  }
   #history {
     margin-top: 7px;
   }
@@ -964,8 +987,8 @@ textarea {
 }
 @media (max-width: 660px) {
   header {
-    height: 56px;
-    padding: 0 14px;
+    min-height: 56px;
+    padding: 10px 14px;
     gap: 12px;
   }
   .brand {
@@ -992,7 +1015,8 @@ textarea {
     padding: 6px 9px;
   }
   .tabs {
-    gap: 26px;
+    flex-wrap: wrap;
+    gap: 6px 17px;
   }
   .tabs button.active:after {
     bottom: -3px;

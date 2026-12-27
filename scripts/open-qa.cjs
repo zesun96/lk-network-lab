@@ -1,6 +1,7 @@
 // Launch an isolated QA browser. Verify the server over Node TLS before
 // trusting its exact public key for this short-lived Chrome profile.
 const { chromium } = require("../../client-sdk-js/node_modules/playwright");
+const rememberLanguage = require("./launch-language.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   https = require("node:https"),
@@ -65,6 +66,7 @@ async function main() {
   try {
     const context = await browser.newContext({ viewport: null });
     const p = await context.newPage();
+    if (!check) await rememberLanguage(p, target.origin);
     const url = target.origin + (tester ? "/" : "/admin");
     const r = await p.goto(url, { waitUntil: "domcontentloaded" });
     if (!r.ok() || p.url() !== url) throw Error("Unexpected QA page");

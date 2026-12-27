@@ -1,3 +1,4 @@
+import { t as tr, labels, bindLanguage } from "./ui/lab.js";
 import {
   $,
   api,
@@ -31,16 +32,16 @@ const library = new SceneLibrary(
   },
   () => selectPreset(0),
 );
-const phases = {
-  queued: "准备中",
-  starting: "启动独立 SFU",
-  connecting: "等待首帧与中继验证",
-  running: "正在施加网络条件",
-  draining: "正在汇总数据",
-  complete: "实验完成",
-  cancelled: "实验已取消",
-  failed: "实验失败",
-};
+const phases = labels({
+  queued: "Queued",
+  starting: "Starting isolated SFU",
+  connecting: "Waiting for first frame and relay checks",
+  running: "Applying network conditions",
+  draining: "Aggregating results",
+  complete: "Test complete",
+  cancelled: "Test canceled",
+  failed: "Test failed",
+});
 
 function historyList() {
   $("history-count").textContent = runs.length;
@@ -54,7 +55,7 @@ function historyList() {
   <small>${date(r.start)} · ${esc(r.build)}</small></button>`,
         )
         .join("")
-    : '<p class="sub">还没有完成的实验</p>';
+    : `<p class="sub">${tr("No completed runs yet")}</p>`;
 }
 function setTab(tab) {
   currentTab = tab;
@@ -84,27 +85,32 @@ function displayPlan(
     );
   for (const el of $("presets").children)
     el.classList.toggle("active", Number(el.dataset.preset) === preset);
+  renderPlan(record, focus);
+  setTab("edit");
+}
+
+function renderPlan(record, focus) {
   $("title").textContent = record ? plan.name : title(plan.name);
   $("subtitle").textContent =
     seconds(plan.durationMs) +
-    " · 种子 " +
+    tr(" · Seed ") +
     plan.seed +
     " · " +
     (plan.reference
-      ? "基于观测值拟合的网络条件"
-      : "真实 WebRTC 会话 · 合成视频");
+      ? tr("Network conditions estimated from observations")
+      : tr("Live WebRTC sessions · Synthetic video"));
   $("run").disabled = !!job.active;
   $("capture").hidden = !plan.reference && !trace;
   $("capture").innerHTML =
     (plan.reference ? reference(plan.reference) : "") +
     (trace
       ? `<div class="row trace-options">
- <label class="check"><input type="checkbox" id="estimate" ${trace.options.estimateInterruptions ? "checked" : ""}> 由成对重连事件假设短时中断</label>
- <label class="check"><input type="checkbox" id="rate" ${trace.options.estimateRate ? "checked" : ""}> 使用估计带宽限速</label>
- <label class="check"><input type="checkbox" id="handoff" ${trace.options.handoffs ? "checked" : ""}> 根据 Wi-Fi / 蜂窝切换路径和端口</label>
- <label class="check">采样窗口<select id="step">${[0, 250, 500, 1000, 2000, 5000].map((v) => `<option value="${v}" ${v === (trace.options.stepMs || 0) ? "selected" : ""}>${v ? v + " ms" : "自动"}</option>`).join("")}</select></label>
- <button id="fit">重新拟合</button><button id="download-trace">下载现场</button>
- <p class="sub">单向延迟按 RTT 一半估算，抖动取接收端测量值。可选中断取重连窗口前半段。重新拟合会替换当前编辑。</p></div>`
+ <label class="check"><input type="checkbox" id="estimate" ${trace.options.estimateInterruptions ? "checked" : ""}>${tr(" Infer short outages from paired reconnect events")}</label>
+ <label class="check"><input type="checkbox" id="rate" ${trace.options.estimateRate ? "checked" : ""}>${tr(" Limit throughput to the estimated bandwidth")}</label>
+ <label class="check"><input type="checkbox" id="handoff" ${trace.options.handoffs ? "checked" : ""}>${tr(" Switch route and port on Wi-Fi / cellular handoff")}</label>
+ <label class="check">${tr("Sample interval")}<select id="step">${[0, 250, 500, 1000, 2000, 5000].map((v) => `<option value="${v}" ${v === (trace.options.stepMs || 0) ? "selected" : ""}>${v ? v + " ms" : tr("Auto")}</option>`).join("")}</select></label>
+ <button id="fit">${tr("Refit")}</button><button id="download-trace">${tr("Download trace")}</button>
+ <p class="sub">${tr("One-way delay is estimated as half the RTT. Jitter comes from the receiver. Optional outages use the first half of each reconnect interval. Refitting replaces your edits.")}</p></div>`
       : "");
   timeline(plan);
   preview(
@@ -114,8 +120,8 @@ function displayPlan(
       Math.max(0, focus ?? plan.timeline[0]?.atMs ?? 0),
     ),
   );
-  setTab("edit");
 }
+
 function selectPreset(i) {
   trace = null;
   displayPlan(catalog.presets[i], undefined, { preset: i });
@@ -162,14 +168,15 @@ async function fit() {
         ].includes(x.kind),
       )
     ) {
-      $("capture").hidden = false;
-      $("capture").innerHTML =
-        '<div class="reference">缺少可用媒体样本和明确的离线记录。可以尝试以成对重连事件的前半段作为假设中断。<div class="row"><button id="try-infer">按假设拟合</button><button id="ignore">放弃这份现场</button></div></div>';
-      $("run").disabled = true;
+      showInferenceChoice();
       setTab("edit");
       return;
     }
-    throw Error("没有可用于拟合的媒体样本或成对事件，请更换时间窗口。");
+    throw Error(
+      tr(
+        "No media samples or paired events for fitting. Try another time window.",
+      ),
+    );
   }
   displayPlan(
     measured,
@@ -208,7 +215,7 @@ async function openRun(id, focus = true) {
 function showStatus() {
   const running = !!job.active;
   $("run").disabled = running || !!$("try-infer");
-  $("health").textContent = running ? "实验运行中" : "服务在线";
+  $("health").textContent = running ? tr("Test running") : tr("Online");
   $("health").className = "online";
   $("status").hidden = !job.id;
   if (!job.id) return;
@@ -225,8 +232,8 @@ function showStatus() {
       : (100 * completed) / job.total;
   $("status").innerHTML =
     `<div class="row"><strong>${esc(phases[job.phase] || job.phase)}</strong><span>${esc(title(job.name))} · ${esc(job.build)}</span>
- <span class="push">${running ? "第 " + job.index + " / " + job.total + " 轮 · " + seconds(job.elapsedMs) + " / " + seconds(job.durationMs) + " · 已变更 " + job.applied + " 次" : "已完成 " + completed + " / " + job.total + " 轮"}</span>
- ${running ? '<button id="stop" class="danger">停止实验</button>' : completed ? `<button data-run="${esc(job.runs.at(-1))}">查看报告</button>` : ""}</div>
+ <span class="push">${running ? tr("Run {index} / {total} · {elapsed} / {duration} · Changes applied {applied}", { index: job.index, total: job.total, elapsed: seconds(job.elapsedMs), duration: seconds(job.durationMs), applied: job.applied }) : tr("Completed {done} / {total} runs", { done: completed, total: job.total })}</span>
+ ${running ? `<button id="stop" class="danger">${tr("Stop test")}</button>` : completed ? `<button data-run="${esc(job.runs.at(-1))}">${tr("View report")}</button>` : ""}</div>
  ${running ? `<progress max="100" value="${ratio}"></progress>` : ""}
  ${job.error ? `<p class="error">${esc(job.error)}</p>` : ""}`;
   if (
@@ -267,12 +274,62 @@ async function watch() {
   try {
     await update();
   } catch {
-    $("health").textContent = "连接中断，正在重试";
+    $("health").textContent = tr("Connection lost. Retrying…");
     $("health").className = "";
   } finally {
     setTimeout(watch, job.active ? 850 : 4000);
   }
 }
+function renderPresets() {
+  $("count").textContent = catalog.presets.length;
+  $("presets").innerHTML = catalog.presets
+    .map(
+      (p, i) =>
+        `<button data-preset="${i}"><span>${esc(title(p.name))}</span><small>${p.durationMs / 1000}s</small></button>`,
+    )
+    .join("");
+}
+
+function showInferenceChoice() {
+  $("capture").hidden = false;
+  $("capture").innerHTML =
+    `<div class="reference">${tr("There are no usable media samples or explicit offline events. Try modeling an outage during the first half of a reconnect interval.")}<div class="row"><button id="try-infer">${tr("Fit with inferred outages")}</button><button id="ignore">${tr("Discard trace")}</button></div></div>`;
+  $("run").disabled = true;
+}
+
+// Redraw only the view. The plan, draft, run and timeline selection are unchanged.
+function changeLanguage() {
+  if (!catalog || !plan) return;
+  const preset = $("presets").querySelector(".active")?.dataset.preset;
+  const at = Number($("seek").value);
+  const needsInference = !!$("try-infer");
+  const controls = ["estimate", "rate", "handoff", "step", "observed-peer"]
+    .map((id) => $(id))
+    .filter(Boolean);
+  const selectedRuns = new Set(
+    [...$("compare").querySelectorAll("input:checked")].map((n) => n.value),
+  );
+  renderPresets();
+  if (preset !== undefined)
+    $("presets").children[Number(preset)]?.classList.add("active");
+  library.render();
+  historyList();
+  renderPlan(library.current, at);
+  if (needsInference) showInferenceChoice();
+  showStatus();
+  if (currentTab === "report") renderReport(report);
+  if (currentTab === "compare")
+    renderComparison(report, runs, selectedRuns).catch(notify);
+  for (const old of controls) {
+    const input = $(old.id);
+    if (!input) continue;
+    if (input.type === "checkbox") input.checked = old.checked;
+    else input.value = old.value;
+  }
+}
+
+bindLanguage(changeLanguage);
+
 async function init() {
   $("return").hidden = !location.pathname.startsWith("/lab/");
   catalog = await api("catalog");
@@ -281,13 +338,7 @@ async function init() {
     .join(" / ");
   $("candidate-label").hidden = catalog.builds.length < 2;
   $("candidate-label").title = $("builds").textContent;
-  $("count").textContent = catalog.presets.length;
-  $("presets").innerHTML = catalog.presets
-    .map(
-      (p, i) =>
-        `<button data-preset="${i}"><span>${esc(title(p.name))}</span><small>${p.durationMs / 1000}s</small></button>`,
-    )
-    .join("");
+  renderPresets();
   selectPresetOnLoad();
   await Promise.all([update(true), library.refresh().catch(notify)]);
   const cached = sessionStorage.getItem("lk-trace-v1");
@@ -438,7 +489,7 @@ document.addEventListener(
         break;
       case "run": {
         if (!$("repeat").reportValidity() || !$("repeat").value)
-          throw Error("轮次应为 1 到 20 的整数。");
+          throw Error(tr("Enter a whole number of runs between 1 and 20."));
         $("run").disabled = true;
         try {
           job = await api("run", {
@@ -476,14 +527,16 @@ $("upload").onchange = guard(async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f || !library.canReplace()) return;
-  if (f.size > 48 * 1024 * 1024) throw Error("文件超过 48 MiB。");
+  if (f.size > 48 * 1024 * 1024) throw Error(tr("File exceeds 48 MiB."));
   const data = JSON.parse(await f.text());
   if (data.format === "lk-trace-v1") await loadTrace(data);
   else {
     const raw = data.scenario || data;
     if (raw.version !== 1 || !Array.isArray(raw.peers))
       throw Error(
-        "请选择网络现场、场景或实验报告 JSON。原始日志可通过 lab derive -logs 转换。",
+        tr(
+          "Choose a trace, scenario or report in JSON format. Use lab derive -logs to convert raw logs.",
+        ),
       );
     const checked = await api("validate", raw);
     trace = null;
