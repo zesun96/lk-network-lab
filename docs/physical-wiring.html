@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Wi-Fi wiring guide · LiveKit Network Lab</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --dark: #122e3a;
+        --green: #00675f;
+        --muted: #48616f;
+        --border: #cedce1;
+        font:
+          15px/1.55 system-ui,
+          "Segoe UI",
+          "Microsoft YaHei",
+          sans-serif;
+        color: var(--dark);
+        background: #f4f7f8;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      ol,
+      ul {
+        margin: 0;
+      }
+      header {
+        background: var(--dark);
+        color: white;
+      }
+      main,
+      .top {
+        width: min(1184px, 94%);
+        margin: auto;
+      }
+      .top,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .top {
+        padding: 14px 0;
+      }
+      .top strong {
+        font-size: 17px;
+      }
+      small,
+      .legend {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      select,
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: white;
+        border-radius: 8px;
+        color: inherit;
+      }
+      select {
+        padding: 4px 12px;
+        background: var(--dark);
+        border-color: #73939d;
+        font-size: 14px;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #f6a93b;
+        outline-offset: 2px;
+      }
+      button:hover {
+        border-color: var(--green);
+      }
+      main {
+        padding: 26px 0 36px;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 32px);
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      #intro {
+        margin-top: 7px;
+        color: var(--muted);
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 20px 0;
+      }
+      nav button {
+        padding: 12px 16px;
+        text-align: left;
+        line-height: 1.45;
+      }
+      nav b,
+      nav small {
+        display: block;
+      }
+      nav small {
+        margin-top: 2px;
+      }
+      button[aria-pressed="true"] {
+        background: #e3f5f0;
+        color: var(--green);
+        border-color: var(--green);
+        box-shadow: inset 0 0 0 1px;
+      }
+      article,
+      section {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      article > .line {
+        padding: 13px 20px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      #flow {
+        display: flex;
+        gap: 6px;
+      }
+      #flow button {
+        font-size: 14px;
+        padding: 6px 13px;
+        font-weight: 600;
+      }
+      #map {
+        position: relative;
+        display: grid;
+        align-items: center;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        grid-template-rows: repeat(2, auto);
+        gap: 28px clamp(32px, 3.6vw, 56px);
+        padding: 24px;
+        background-color: #f7fafb;
+        background-image: radial-gradient(#dbe5eb 0.85px, transparent 0.85px);
+        background-size: 15px 15px;
+        border-block: 1px solid #e0e8ed;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .box {
+        position: relative;
+        grid-column: var(--col);
+        grid-row: var(--row);
+        padding: 12px;
+        border-radius: 10px;
+        border: 1px solid #9ab5c3;
+        background: white;
+        text-align: center;
+        line-height: 1.45;
+      }
+      .box b,
+      .box small {
+        display: block;
+      }
+      .box small {
+        margin-top: 3px;
+      }
+      .host {
+        background: #dff5ee;
+        border: 1.5px solid #05867a;
+        color: #00574e;
+      }
+      .host small {
+        color: #035f55;
+      }
+      .peer {
+        background: #ecf1ff;
+        border-color: #98b2e7;
+        color: #244686;
+      }
+      .sfu {
+        background: var(--dark);
+        color: white;
+        border-color: var(--dark);
+      }
+      .sfu small {
+        color: #d1e7f1;
+      }
+      #explain {
+        padding: 14px 20px;
+      }
+      #explain b {
+        color: var(--green);
+        margin-right: 9px;
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin: 15px 0;
+      }
+      section {
+        padding: 16px 20px;
+      }
+      ul,
+      ol {
+        padding: 0 0 0 23px;
+        color: #344e5b;
+      }
+      li {
+        margin-top: 7px;
+        font-size: 14px;
+      }
+      li::marker {
+        color: var(--green);
+        font-weight: bold;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        padding: 0 4px;
+      }
+      @media (max-width: 850px) {
+        .top,
+        .line {
+          gap: 8px;
+        }
+        nav {
+          grid-template-columns: 1fr 1fr;
+        }
+        nav button {
+          padding: 10px;
+          font-size: 14px;
+        }
+        #map {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-rows: repeat(var(--cols), auto);
+          gap: 36px 16px;
+          padding: 14px;
+        }
+        .box {
+          grid-row: var(--col);
+          grid-column: var(--row);
+          padding: 9px 6px;
+          font-size: 14px;
+        }
+        .box small {
+          font-size: 12px;
+        }
+        .box.full {
+          width: 80%;
+          justify-self: center;
+        }
+        .notes {
+          grid-template-columns: 1fr;
+        }
+        article > .line,
+        section,
+        #explain {
+          padding: 12px;
+        }
+        main {
+          padding-top: 19px;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        header,
+        nav button[aria-pressed="false"] {
+          display: none;
+        }
+        nav {
+          display: block;
+        }
+        article,
+        section {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <strong>LiveKit Network Lab</strong>
+        <select id="language" aria-label="Language">
+          <option value="en">English</option>
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+        </select>
+      </div>
+    </header>
+    <main>
+      <h1 id="heading"></h1>
+      <p id="intro"></p>
+      <nav id="choices"></nav>
+      <article>
+        <div class="line">
+          <h2 id="mapTitle"></h2>
+          <div id="flow">
+            <button id="up"></button><button id="down"></button>
+          </div>
+        </div>
+        <div id="map"></div>
+        <p id="explain" aria-live="polite"></p>
+      </article>
+      <div class="notes">
+        <section>
+          <h2 id="wireTitle"></h2>
+          <ol id="wires"></ol>
+        </section>
+        <section>
+          <h2 id="monitorTitle"></h2>
+          <ul id="monitor"></ul>
+        </section>
+      </div>
+      <footer id="guard"></footer>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const narrow = matchMedia("(max-width:850px)");
+      const requested = new URLSearchParams(location.search).get("lang");
+      let zh = requested === "zh-CN" || requested === "zh";
+      let mode = 0,
+        down = false;
+      const t = (en, cn) => (zh ? cn : en);
+      function element(tag, label) {
+        const el = document.createElement(tag);
+        if (label) el.textContent = label;
+        return el;
+      }
+      function list(id, items) {
+        $(id).replaceChildren(...items.map((item) => element("li", item)));
+      }
+
+      // Columns describe physical links from the test device toward the SFU.
+      // A single node spans both lanes, a pair represents separate ports or radios.
+      function layout() {
+        const routers = mode === 0,
+          split = mode === 1,
+          direct = mode === 2,
+          roam = mode === 3;
+        const pair = (fn) => ["A", "B"].map((letter, i) => fn(letter, i));
+        const phone = t("Phone", "手机");
+        const columns = [
+          roam
+            ? [
+                [
+                  t("One phone", "同一台手机"),
+                  t("One AP at a time", "每次只关联一台 AP"),
+                  "peer",
+                ],
+              ]
+            : pair((l) => [phone + " " + l, "QA-" + l, "peer"]),
+          pair((l, i) =>
+            routers
+              ? ["OpenWrt " + l, "DHCP · NAT · tc", "host"]
+              : ["AP " + l, roam ? "QA-Roam" : t("Bridge", "桥接模式")],
+          ),
+        ];
+        if (!direct)
+          columns.push([
+            routers
+              ? [
+                  t("Switch", "普通交换机"),
+                  t("Router uplinks", "接两台路由器的 WAN 口"),
+                ]
+              : [
+                  t("Switch", "交换机"),
+                  split
+                    ? "VLAN 110 / 120"
+                    : t("One test VLAN", "同一测试 VLAN"),
+                ],
+          ]);
+        if (!routers)
+          columns.push([
+            [t("Linux gateway", "Linux 网关"), "DHCP · NAT · tc", "host"],
+          ]);
+        columns.push([
+          ["LiveKit", t("QA portal + SFU", "QA 门户与 SFU"), "sfu"],
+        ]);
+        const board = $("map");
+        board.style.setProperty("--cols", columns.length);
+        board.replaceChildren();
+        columns.forEach((col, i) => {
+          col.forEach(([title, detail, kind], j) => {
+            const node = element("div");
+            node.className =
+              "box " + (kind || "") + (col.length === 1 ? " full" : "");
+            node.style.setProperty("--col", i + 1);
+            node.style.setProperty("--row", col.length === 1 ? "1 / 3" : j + 1);
+            node.dataset.col = i;
+            node.append(element("b", title), element("small", detail));
+            board.append(node);
+          });
+        });
+        draw();
+      }
+      function draw() {
+        const board = $("map"),
+          v = narrow.matches;
+        board.querySelector("svg")?.remove();
+        const svgTag = (name) =>
+          document.createElementNS("http://www.w3.org/2000/svg", name);
+        const svg = svgTag("svg");
+        svg.setAttribute("aria-hidden", "true");
+        board.prepend(svg);
+        const base = svg.getBoundingClientRect();
+        const cols = [];
+        for (const node of board.querySelectorAll(".box")) {
+          (cols[node.dataset.col] ??= []).push(node.getBoundingClientRect());
+        }
+        function endpoint(rect, outgoing) {
+          const offset = outgoing ? 3 : 7;
+          return v
+            ? [
+                (rect.left + rect.right) / 2 - base.left,
+                (outgoing ? rect.bottom + offset : rect.top - offset) -
+                  base.top,
+              ]
+            : [
+                (outgoing ? rect.right + offset : rect.left - offset) -
+                  base.left,
+                (rect.top + rect.bottom) / 2 - base.top,
+              ];
+        }
+        function wire(from, to) {
+          const [x, y] = endpoint(from, true),
+            [u, w] = endpoint(to, false);
+          const mid = v ? (y + w) / 2 : (x + u) / 2;
+          const path = svgTag("path");
+          path.setAttribute(
+            "d",
+            "M" +
+              x +
+              " " +
+              y +
+              (v
+                ? " V" + mid + " H" + u + " V" + w
+                : " H" + mid + " V" + w + " H" + u),
+          );
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "#618795");
+          path.setAttribute("stroke-width", "2");
+          path.setAttribute("stroke-linejoin", "round");
+          const arrow = svgTag("path");
+          const angle = (v ? 90 : 0) + (down ? 180 : 0);
+          arrow.setAttribute("d", "M-4 -5 L4 0 L-4 5 Z");
+          arrow.setAttribute("fill", "#335d69");
+          arrow.setAttribute(
+            "transform",
+            "translate(" +
+              (down ? x + (!v ? 2 : 0) : u) +
+              " " +
+              (down ? y + (v ? 2 : 0) : w) +
+              ") rotate(" +
+              angle +
+              ")",
+          );
+          svg.append(path, arrow);
+        }
+        for (let i = 1; i < cols.length; i++) {
+          const a = cols[i - 1],
+            b = cols[i];
+          for (let j = 0; j < Math.max(a.length, b.length); j++)
+            wire(a[j] || a[0], b[j] || b[0]);
+        }
+      }
+      function render() {
+        const routers = mode === 0,
+          split = mode === 1,
+          direct = mode === 2,
+          roam = mode === 3;
+        const title = t(
+          "Wiring a physical Wi-Fi lab",
+          "真实 Wi-Fi 实验室接线图",
+        );
+        document.documentElement.lang = zh ? "zh-CN" : "en";
+        document.title = title + " · LiveKit Network Lab";
+        $("language").value = document.documentElement.lang;
+        $("language").setAttribute("aria-label", t("Language", "语言"));
+        $("heading").textContent = title;
+        $("intro").textContent = t(
+          "Compare four layouts for testing real devices with LiveKit. This offline guide makes no network changes.",
+          "对照四种真实设备接入方式。此离线图仅供规划，不连接设备，不修改网络。",
+        );
+        const options = [
+          [
+            t("Two routers", "双路由器"),
+            t("Separate NAT gateways", "两个独立 NAT 出口"),
+          ],
+          [
+            t("VLAN switch", "网管交换机"),
+            t("Two APs, one trunk", "双 AP 共用一条 Trunk"),
+          ],
+          [
+            t("Direct cabling", "直连网关"),
+            t("Three ports, no switch", "三个网口，省去交换机"),
+          ],
+          [
+            t("Wi-Fi roaming", "Wi-Fi 漫游"),
+            t("One SSID and subnet", "同一 SSID、同一子网"),
+          ],
+        ];
+        $("choices").setAttribute(
+          "aria-label",
+          t("Wiring options", "接线方式"),
+        );
+        options.forEach(([name, sub], i) => {
+          let button = $("choices").children[i];
+          if (!button) {
+            button = element("button");
+            button.onclick = () => {
+              mode = i;
+              render();
+            };
+            $("choices").append(button);
+          }
+          button.replaceChildren(element("b", name), element("small", sub));
+          button.setAttribute("aria-pressed", i === mode);
+        });
+        $("mapTitle").textContent = t("Media path", "媒体路径");
+        $("up").textContent = t("Uplink", "上行");
+        $("down").textContent = t("Downlink", "下行");
+        $("up").setAttribute("aria-pressed", !down);
+        $("down").setAttribute("aria-pressed", down);
+        $("wireTitle").textContent = t("How to connect", "如何接线");
+        $("monitorTitle").textContent = t("What to verify", "如何验证");
+        const point = routers
+          ? down
+            ? t(
+                "Inspect each router's egress toward its Wi-Fi clients.",
+                "检查每台路由器发往无线终端的 LAN 出口。",
+              )
+            : t(
+                "Inspect each router's WAN egress toward the QA service.",
+                "检查每台路由器发往 QA 服务的 WAN 出口。",
+              )
+          : down
+            ? t(
+                "Use the gateway egress toward the test devices. Match the device or test subnet.",
+                "使用网关面向测试设备的出口，按设备或测试子网区分。",
+              )
+            : t(
+                "Classify traffic before source NAT. Keep the classification through the uplink queue.",
+                "在网关源 NAT 前区分测试流量，将分类结果保留到上行队列。",
+              );
+        $("explain").replaceChildren(
+          element(
+            "b",
+            t("Green boxes · Control points", "绿色节点 · 控制位置"),
+          ),
+          point,
+        );
+        const uplink = t(
+          "Connect the gateway's separate uplink to the authorized QA network. Keep management traffic outside test queues.",
+          "网关另一个口上联已授权的 QA 网络，管理流量绕开测试队列。",
+        );
+        const apMode = t(
+          "Set both routers to AP mode. Only the gateway provides DHCP, with a separate scope for each test subnet.",
+          "两台路由器均用 AP 模式。只有网关提供 DHCP，每个测试子网分配独立地址池。",
+        );
+        const wiring = [
+          [
+            t(
+              "Connect each router's WAN port to the upstream switch. Leave the two LANs separate.",
+              "两台路由器的 WAN 口分别接入上游交换机，两个 LAN 口所在网络保持独立。",
+            ),
+            t(
+              "Give QA-A and QA-B distinct subnets. Run DHCP and NAT separately on each router.",
+              "QA-A 和 QA-B 使用不同子网，每台路由器独立运行 DHCP 和 NAT。",
+            ),
+            t(
+              "An existing switch is sufficient if both routers can run the required traffic controls.",
+              "若两台路由器均支持所需的流量控制，可用现有普通交换机。",
+            ),
+          ],
+          [
+            apMode,
+            t(
+              "Connect AP A to P1 (untagged, PVID 110) and AP B to P2 (untagged, PVID 120).",
+              "AP A 接 P1（无标签，PVID 110），AP B 接 P2（无标签，PVID 120）。",
+            ),
+            t(
+              "Use P3 as a tagged 802.1Q trunk for VLANs 110 and 120 to the gateway.",
+              "P3 接网关测试口，作为 802.1Q Trunk 携带 VLAN 110 和 120 的标签。",
+            ),
+            uplink,
+          ],
+          [
+            apMode,
+            t(
+              "Connect AP A and AP B directly to two separate test ports on the Linux gateway.",
+              "AP A、AP B 分别直连 Linux 网关的两个独立测试口。",
+            ),
+            t(
+              "Use one test subnet per port. Keep the ports in separate broadcast domains.",
+              "每个测试口使用独立子网，保持两个广播域分离。",
+            ),
+            uplink,
+          ],
+          [
+            t(
+              "Bridge both APs into the same test VLAN. Use one DHCP server and one gateway.",
+              "两台 AP 桥接到同一测试 VLAN，使用一个 DHCP 服务和一个网关。",
+            ),
+            t(
+              "Match SSID, authentication and credentials. Use suitable separate channels.",
+              "两台 AP 使用相同的 SSID、认证方式和密钥，选择合适的不同信道。",
+            ),
+            t(
+              "Move a single phone between the APs during a call. The device chooses when to roam.",
+              "通话中在两台 AP 之间移动同一部手机，实际漫游时机由设备决定。",
+            ),
+            uplink,
+          ],
+        ];
+        list("wires", wiring[mode]);
+        list("monitor", [
+          roam
+            ? t(
+                "Check the AP association log for a BSSID change. Verify whether the phone kept its IP address.",
+                "用 AP 关联日志确认 BSSID 是否变化，再检查手机 IP 是否保留。",
+              )
+            : routers
+              ? t(
+                  "Confirm which NAT address each device uses. Capture the selected ICE path before and after a Wi-Fi switch.",
+                  "确认两台设备各自的 NAT 出口，对照换网前后实际选择的 ICE 路径。",
+                )
+              : split
+                ? t(
+                    "Verify port membership and per-VLAN counters. An 802.1Q switch might lack SNMP or a control API.",
+                    "核对端口归属和各 VLAN 计数。支持 802.1Q 并不保证有 SNMP 或控制接口。",
+                  )
+                : t(
+                    "Check the separate port counters first, then the common uplink. Use a shared queue to test contention.",
+                    "先检查独立端口计数，再看公共上联。测试出口争用时使用共享队列。",
+                  ),
+          roam
+            ? t(
+                "A shared VLAN alone cannot tell you which AP carried a packet. Correlate AP events with media gaps.",
+                "仅凭共享 VLAN 无法识别当前 AP。将关联事件与媒体间隔对齐。",
+              )
+            : t(
+                "Start with a clean baseline. Change only one direction on A. Keep B's network settings unchanged.",
+                "先测无损基线，再仅改变 A 的单向链路，保持 B 的网络条件不变。",
+              ),
+          t(
+            "Compare gateway counters with LiveKit RTT, NACK, RTX and media recovery. Wi-Fi retries need separate radio metrics.",
+            "对照网关计数、LiveKit RTT、NACK、RTX 和媒体恢复时间。无线重试需要单独的无线指标。",
+          ),
+        ]);
+        $("guard").textContent = t(
+          "Plan for an isolated test network. Keep the management path reachable and restrict test clients to the approved QA services. A common Wi-Fi failure can interrupt both SFU connections.",
+          "仅限独立测试网。保留可用的管理路径，测试终端仅允许访问授权 QA 服务。共用同一 Wi-Fi 时，两条 SFU 连接可能同时中断。",
+        );
+        layout();
+      }
+      $("up").onclick = () => {
+        down = false;
+        render();
+      };
+      $("down").onclick = () => {
+        down = true;
+        render();
+      };
+      $("language").onchange = (event) => {
+        zh = event.target.value === "zh-CN";
+        render();
+      };
+      window.addEventListener("resize", draw);
+      render();
+    </script>
+  </body>
+</html>
