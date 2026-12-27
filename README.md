@@ -2,6 +2,10 @@
 
 Reproduce network incidents in isolated LiveKit calls. Edit shared paths, replay measured conditions and compare reconnects, frame gaps and retransmissions across builds.
 
+![English scenario editor with the publisher, impaired Wi-Fi downlink, test SFU and three timed changes](docs/images/burst-loss.png)
+
+In **Burst loss and recovery**, the viewer's downlink deteriorates at 4 and 10 seconds, then clears at 17 seconds.
+
 With the [observer and browser prerequisites](docs/guide.md#build) in place, run the following from this repository.
 
 ```sh
