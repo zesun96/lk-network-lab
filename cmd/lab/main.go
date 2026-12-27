@@ -14,11 +14,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
 
 	"lk-network-lab/internal/api"
+	"lk-network-lab/internal/library"
 	"lk-network-lab/internal/replay"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/runner"
@@ -291,7 +293,7 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	b := buildFlags(f)
 	addr := f.String("addr", "127.0.0.1:18791", "Loopback HTTP address")
 	public := f.String("public-host", "", "Exact Host forwarded by the trusted observer")
-	dir := f.String("state", "state/runs", "Dedicated directory for the last 60 reports")
+	dir := f.String("state", "state/runs", "Directory for run reports and the scenarios subdirectory")
 	server := f.String("candidate-sfu", "", "Optional alternate server executable")
 	session := f.String("candidate-session", "", "Optional alternate browser bundle")
 	label := f.String("candidate-name", "candidate", "Alternate build label")
@@ -328,7 +330,11 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	jobs := api.New(history, builds)
+	scenarios, err := library.Open(filepath.Join(*dir, "scenarios"))
+	if err != nil {
+		return err
+	}
+	jobs := api.New(history, scenarios, builds)
 	defer jobs.Close()
 	srv := &http.Server{Addr: *addr, Handler: jobs.Handler(*addr, *public), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })

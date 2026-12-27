@@ -35,10 +35,18 @@ The service rejects byte-identical pairs. It hashes the SFU and session files at
 ## First experiment
 
 1. Run **干净链路** for a baseline. A fresh process creates one test room per run. The clock starts after the receivers have seen video and every peer has used its TURN relay in both directions.
-2. Open **共享出口拥塞**. Two subscribers share `branch`. The control subscriber has an independent path. Drag the time slider and select a node to edit its initial settings.
+2. Open **共享出口拥塞**. Two subscribers share `branch`. The control subscriber has an independent path. Drag the time slider. Select a participant to inspect the active path or a link to edit the effective stage.
 3. Add changes in **故障时间线**. A link change can replace upstream and downstream profiles independently and cut or restore signaling. A client change can assign a new ordered path or rebind its UDP source port. Forced SDK reconnects are explicitly labeled.
 4. Set **轮次** to 1–20. If configured, **双构建 A/B** alternates the two builds once per repetition. One batch runs at a time. Stopping a batch keeps earlier completed reports.
 5. Use **实验报告** to inspect changes, actual event timing, frames, NACK, PLI, SFU RTX bytes and link counters. **载入原场景重测** copies the original conditions. **从观测值拟合** builds a new hypothesis from one test client's measurements. Compare only equal scenario fingerprints.
+
+## Manage scenarios
+
+Use **新增场景** to start with two clients, clean links and an empty timeline. Set the name, duration and seed. **拷贝场景** creates an independent copy of the current plan, including any changes in the editor. The eight presets stay available as templates. Select **保存场景** to keep an imported plan, a report snapshot or an edited preset. Edits to a saved scenario are persisted when you confirm them in the editor. Use **场景设置** to rename it.
+
+The **我的场景** list is shared by authorized operators of this service. Bookmark the `#scenario-…` URL or reopen it from the list. When another operator saves first, the editor keeps your changes in a draft. Copy the draft to preserve both versions. **删除场景** asks for confirmation, removes only the selected saved scenario and keeps its previous experiment reports.
+
+For the burst loss preset, the initial preview is at 4 s. Select `viewer` to inspect each direction and jump to the stage that supplies it. Select `wifi` to edit the 65 ms delay, 12 ms jitter, 3% loss and two-packet bursts. The stage selector also offers the initial conditions, the 10 s bandwidth reduction and the explicit recovery at 17 s. Changes to a shared link apply to every client using it.
 
 ## Replay from the observer
 

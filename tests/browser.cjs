@@ -66,10 +66,17 @@ async function main() {
   }
   try {
     browser = await chromium.launch({ channel: "chrome", headless: true });
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 1440, height: 980 },
     });
+    const page = await context.newPage();
     const errors = [];
+    if (process.env.LAB_EXERCISE !== "1") {
+      await context.route(/\/api\/(run|cancel)$/, (route) => {
+        errors.push("unexpected experiment request");
+        return route.abort();
+      });
+    }
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => {
       if (m.type() === "error" && m.text().includes("Content Security Policy"))
@@ -91,12 +98,132 @@ async function main() {
     assert.equal(await loc("#presets button").count(), 8);
     assert.match(await loc("#title").innerText(), /突发丢包/);
     await page.screenshot({ path: ".tmp/editor.png" });
+    if (!process.env.LAB_URL || process.env.LAB_SCENARIOS === "1")
+      await require("./scenarios.cjs")(page, url);
+    const seek = (ms) =>
+      loc("#seek").evaluate((el, t) => {
+        el.value = String(t);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }, ms);
+    const checkDown = async (delay, jitter, loss, burst, kbps = 0) => {
+      for (const [key, value] of Object.entries({
+        delayMs: delay,
+        jitterMs: jitter,
+        lossPct: loss,
+        burstPackets: burst,
+        kbps,
+      })) {
+        const control = loc(`[name="down${key}"]`);
+        assert.ok(await control.isVisible(), key);
+        assert.equal(await control.inputValue(), String(value), key);
+      }
+    };
+    const readDraft = async () => {
+      await click("#json");
+      const draft = JSON.parse(await loc('[name="json"]').inputValue());
+      await click("#cancel");
+      return draft;
+    };
+    const wifi = '[data-node="wifi"]';
+    const viewer = '[data-node="viewer"]';
+    const original = await readDraft();
+    assert.equal(await loc("#seek").inputValue(), "4000");
+    await click(viewer);
+    const summary = loc(".profile-preview");
+    assert.match(
+      await summary.innerText(),
+      /↓ 延迟 65 ms · 抖动 12 ms · 丢包 3% · 连丢 2 包/,
+    );
+    await page.screenshot({ path: ".tmp/preview-viewer.png" });
+    await click('[data-profile="wifi"][data-source="0"]');
+    await checkDown(65, 12, 3, 2);
+    assert.equal(await loc('[name="at"]').inputValue(), "4000");
+    await page.screenshot({ path: ".tmp/preview-link.png" });
+    await loc('[name="downlossPct"]').fill("4.5");
+    page.once("dialog", (d) => d.dismiss());
+    await loc("#profile-stage").selectOption("1");
+    assert.equal(await loc("#profile-stage").inputValue(), "0");
+    await checkDown(65, 12, 4.5, 2);
+    await done();
+    const changed = structuredClone(original);
+    changed.timeline[0].down.lossPct = 4.5;
+    assert.deepEqual(await readDraft(), changed);
+    await seek(9999);
+    await click(wifi);
+    await checkDown(65, 12, 4.5, 2);
+    await loc("#profile-stage").selectOption("-1");
+    await checkDown(0, 0, 0, 0);
+    await loc("#profile-stage").selectOption("1");
+    await checkDown(120, 35, 9, 4, 400);
+    await loc("#profile-stage").selectOption("2");
+    await checkDown(0, 0, 0, 0);
+    assert.ok(await loc('[name="down"]').isChecked());
+    await click("#cancel");
+    for (const [ms, index] of [
+      [3999, -1],
+      [4000, 0],
+      [10000, 1],
+      [17000, 2],
+    ]) {
+      await seek(ms);
+      await click(wifi);
+      assert.equal(await loc("#profile-stage").inputValue(), String(index));
+      await click("#cancel");
+    }
+    assert.ok(await loc("#save-scene").isVisible());
+    page.once("dialog", (d) => d.accept());
+    await click('[data-preset="0"]');
+    assert.deepEqual(await readDraft(), original);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await click(viewer);
+    assert.equal(
+      await loc("#dialog").evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+    );
+    await click('[data-profile="wifi"][data-source="0"]');
+    await checkDown(65, 12, 3, 2);
+    assert.equal(
+      await loc("#dialog").evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+    );
+    await click("#cancel");
+    await page.setViewportSize({ width: 1440, height: 980 });
+    const mixed = structuredClone(original);
+    mixed.timeline.splice(1, 0, {
+      atMs: 5000,
+      link: "wifi",
+      up: { delayMs: 17 },
+    });
+    await click("#json");
+    await loc('[name="json"]').fill(JSON.stringify(mixed));
+    await done();
+    await seek(6000);
+    await click(viewer);
+    assert.match(await summary.innerText(), /↑ 延迟 17 ms/);
+    assert.match(await summary.innerText(), /↓ 延迟 65 ms/);
+    await click('[data-profile="wifi"][data-source="1"]');
+    assert.match(
+      await loc("#inherited-down").innerText(),
+      /4 s 下行 · 延迟 65 ms/,
+    );
+    await loc('[name="down"]').check();
+    await checkDown(65, 12, 3, 2);
+    await click("#cancel");
+    page.once("dialog", (d) => d.accept());
     await click('[data-preset="5"]');
     assert.equal(await loc("#map .shared").count(), 1);
     await page.screenshot({ path: ".tmp/shared.png" });
+    await click(viewer);
+    assert.match(await summary.innerText(), /共享链路/);
+    assert.match(await summary.innerText(), /限速 400 kbps/);
+    await click("#cancel");
     await click('[data-preset="6"]');
     await click('[data-at="11000"]');
     assert.ok(await loc('.node[data-node="cellular"]').isVisible());
+    await click(viewer);
+    assert.match(await summary.innerText(), /viewer → cellular → SFU/);
+    assert.match(await summary.innerText(), /限速 1600 kbps/);
+    await click("#cancel");
     await click("#new-link");
     await loc('#fields [name="id"]').fill("fiber");
     await loc('#fields [name="downkbps"]').fill("680");
@@ -127,6 +254,7 @@ async function main() {
     const download = page.waitForEvent("download");
     await click("#export");
     assert.equal((await download).suggestedFilename(), "network-scenario.json");
+    page.once("dialog", (d) => d.accept());
     await loc("#upload").setInputFiles({
       name: "trace.json",
       mimeType: "application/json",
@@ -179,7 +307,7 @@ async function main() {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Browser OK: topology, paths, profiles, timeline, download, trace import, rate fitting, 390px mobile" +
+      "Browser OK: topology, paths, effective profiles, stage edits, timeline, download, trace import, rate fitting, 390px mobile" +
         (process.env.LAB_EXERCISE === "1"
           ? ", cancellation, run, report and comparison"
           : ""),

@@ -9,8 +9,9 @@ import {
   seconds,
   date,
 } from "./format.js";
-import { preview, timeline } from "./diagram.js";
+import { networkAt, preview, timeline } from "./diagram.js";
 import { editor } from "./editor.js";
+import { SceneLibrary } from "./library.js";
 import { reference, renderReport, renderComparison } from "./results.js";
 
 let catalog,
@@ -23,6 +24,13 @@ let catalog,
   lastBatch = "",
   livePlan,
   opening = 0;
+const library = new SceneLibrary(
+  (record, focus) => {
+    trace = null;
+    displayPlan(record.scenario, focus, { record });
+  },
+  () => selectPreset(0),
+);
 const phases = {
   queued: "准备中",
   starting: "启动独立 SFU",
@@ -60,11 +68,23 @@ function setTab(tab) {
   if (tab === "report") renderReport(report);
   if (tab === "compare") renderComparison(report, runs).catch(notify);
 }
-function savePlan(next, focus, source = -1) {
+function displayPlan(
+  next,
+  focus,
+  { preset = -1, record = null, dirty = false, keepLocation = false } = {},
+) {
+  if (!next.timeline) next = { ...next, timeline: [] };
   plan = next;
+  library.select(record, dirty, preset !== -1);
+  if (!keepLocation)
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (record ? "#scenario-" + record.id : ""),
+    );
   for (const el of $("presets").children)
-    el.classList.toggle("active", Number(el.dataset.preset) === source);
-  $("title").textContent = title(plan.name);
+    el.classList.toggle("active", Number(el.dataset.preset) === preset);
+  $("title").textContent = record ? plan.name : title(plan.name);
   $("subtitle").textContent =
     seconds(plan.durationMs) +
     " · 种子 " +
@@ -98,11 +118,30 @@ function savePlan(next, focus, source = -1) {
 }
 function selectPreset(i) {
   trace = null;
-  savePlan(catalog.presets[i], undefined, i);
-  history.replaceState(null, "", location.pathname);
+  displayPlan(catalog.presets[i], undefined, { preset: i });
 }
 function edit(kind, index) {
-  editor(plan, kind, index, (next, focus) => savePlan(next, focus));
+  const target = library.current;
+  editor(
+    plan,
+    kind,
+    index,
+    async (next, focus) => {
+      if (!target) {
+        displayPlan(next, focus, { dirty: true });
+        return;
+      }
+      try {
+        const saved = await library.write(next, target);
+        displayPlan(saved.scenario, focus, { record: saved });
+      } catch (error) {
+        // Retain the exact edited plan locally if another tab won the race.
+        displayPlan(next, focus, { record: target, dirty: true });
+        notify(error);
+      }
+    },
+    !!target,
+  );
 }
 async function fit() {
   let measured;
@@ -132,7 +171,7 @@ async function fit() {
     }
     throw Error("没有可用于拟合的媒体样本或成对事件，请更换时间窗口。");
   }
-  savePlan(
+  displayPlan(
     measured,
     measured.timeline.find(
       (c) =>
@@ -250,26 +289,28 @@ async function init() {
     )
     .join("");
   selectPresetOnLoad();
-  await update(true);
+  await Promise.all([update(true), library.refresh().catch(notify)]);
   const cached = sessionStorage.getItem("lk-trace-v1");
   const match = location.hash.match(/^#run-([a-f0-9]{16})$/);
-  if (job.active && !cached && !match) {
+  const saved = location.hash.match(/^#scenario-([a-f0-9]{16})$/);
+  if (job.active && !cached && !match && !saved) {
     const active = await api("active/" + job.id).catch(() => null);
     if (active) {
       lastBatch = job.id;
       livePlan = active;
-      savePlan(active, job.elapsedMs);
+      displayPlan(active, job.elapsedMs);
     }
   }
   if (cached) {
     await loadTrace(JSON.parse(cached));
     sessionStorage.removeItem("lk-trace-v1");
     history.replaceState(null, "", location.pathname);
-  } else if (match) await openRun(match[1]);
+  } else if (saved) await library.open(saved[1]);
+  else if (match) await openRun(match[1]);
   else if (runs[0]) await openRun(runs[0].id, false);
 }
 function selectPresetOnLoad() {
-  savePlan(catalog.presets[0], undefined, 0);
+  displayPlan(catalog.presets[0], undefined, { preset: 0, keepLocation: true });
 }
 document.addEventListener(
   "click",
@@ -278,11 +319,21 @@ document.addEventListener(
     if (!b || !catalog || b.closest("dialog")) return;
     const d = b.dataset;
     if (d.tab) {
+      if (d.tab === "edit" && library.current)
+        history.replaceState(
+          null,
+          "",
+          location.pathname + "#scenario-" + library.current.id,
+        );
       setTab(d.tab);
       return;
     }
+    if (d.scene) {
+      await library.open(d.scene);
+      return;
+    }
     if (d.preset !== undefined) {
-      selectPreset(+d.preset);
+      if (library.canReplace()) selectPreset(+d.preset);
       return;
     }
     if (d.run) {
@@ -296,7 +347,12 @@ document.addEventListener(
           "peer",
           plan.peers.findIndex((c) => c.id === d.node),
         );
-      else edit("link", k);
+      else {
+        const link = networkAt(plan, +$("seek").value).get(d.node);
+        const last = Math.max(-1, ...Object.values(link.appliedBy));
+        if (last < 0) edit("link", k);
+        else edit("linkStep", last);
+      }
       return;
     }
     if (d.step !== undefined) {
@@ -308,6 +364,15 @@ document.addEventListener(
       return;
     }
     switch (b.id) {
+      case "new-scene":
+      case "copy-scene":
+      case "save-scene":
+      case "delete-scene":
+        library.manage(b.id.split("-")[0], plan, catalog.blank);
+        break;
+      case "refresh-scenes":
+        await library.refresh();
+        break;
       case "new-peer":
         edit("peer");
         break;
@@ -334,6 +399,7 @@ document.addEventListener(
         download("network-trace.json", trace.trace);
         break;
       case "observed": {
+        if (!library.canReplace()) break;
         const peer = $("observed-peer").value;
         const t = await api(
           "runs/" + report.id + "/trace/" + encodeURIComponent(peer),
@@ -342,21 +408,26 @@ document.addEventListener(
         break;
       }
       case "load-run":
+        if (!library.canReplace()) break;
         trace = null;
-        savePlan(report.scenario);
+        displayPlan(report.scenario);
         break;
       case "import":
         $("upload").click();
         break;
       case "ignore":
         trace = null;
-        savePlan(plan);
+        displayPlan(plan, +$("seek").value, {
+          record: library.current,
+          dirty: library.dirty,
+        });
         break;
       case "try-infer":
         trace.options.estimateInterruptions = true;
         await fit();
         break;
       case "fit":
+        if (!library.canReplace()) break;
         trace.options = {
           estimateInterruptions: $("estimate").checked,
           estimateRate: $("rate").checked,
@@ -404,7 +475,7 @@ $("seek").oninput = (e) => preview(plan, +e.target.value);
 $("upload").onchange = guard(async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
-  if (!f) return;
+  if (!f || !library.canReplace()) return;
   if (f.size > 48 * 1024 * 1024) throw Error("文件超过 48 MiB。");
   const data = JSON.parse(await f.text());
   if (data.format === "lk-trace-v1") await loadTrace(data);
@@ -416,7 +487,7 @@ $("upload").onchange = guard(async (e) => {
       );
     const checked = await api("validate", raw);
     trace = null;
-    savePlan(checked);
+    displayPlan(checked);
   }
 });
 matchMedia("(max-width: 660px)").addEventListener("change", () => {

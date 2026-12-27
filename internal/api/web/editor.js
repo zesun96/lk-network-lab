@@ -1,4 +1,5 @@
-import { $, esc, roles, actions, api } from "./format.js";
+import { $, esc, roles, actions, api, profile, seconds } from "./format.js";
+import { networkAt } from "./diagram.js";
 
 const limits = [
   ["delayMs", "延迟 ms", 3000],
@@ -24,8 +25,67 @@ const select = (label, name, value, items) =>
 const numeric = (min, max, step = 1) =>
   `type="number" required min="${min}" max="${max}" step="${step}"`;
 
-function direction(dir, name, p, initial) {
+const stageTime = (plan, index) =>
+  index === undefined ? "初始" : seconds(plan.timeline[index].atMs);
+
+function linkStages(plan, id, selected) {
+  const options = [`<option value="-1">${esc("初始配置 · " + id)}</option>`];
+  for (const [i, step] of plan.timeline.entries()) {
+    if (step.link !== id) continue;
+    const names = [];
+    if (step.up) names.push("上行");
+    if (step.down) names.push("下行");
+    if (step.signalBlocked !== undefined) names.push("信令");
+    options.push(
+      `<option value="${i}" ${i === selected ? "selected" : ""}>${seconds(step.atMs)} · ${esc(id)} · ${names.join("、")}</option>`,
+    );
+  }
+  if (options.length === 1) return "";
+  return `<label>编辑阶段<select id="profile-stage">${options.join("")}</select></label>`;
+}
+
+function sourceRow(plan, link, key, label, value) {
+  const step = link.appliedBy[key];
+  const time = stageTime(plan, step);
+  return `<div class="profile-row">
+    <span>${esc(value)}</span>
+    <button type="button" data-profile="${esc(link.id)}" data-source="${step ?? -1}" aria-label="编辑 ${esc(link.id)} ${time} ${label}">编辑 ${time} ${label}</button>
+  </div>`;
+}
+
+function peerProfiles(plan, peer, at) {
+  const nodes = networkAt(plan, at);
+  const path = nodes.get(peer.id).path;
+  const hops = path.map((id) => {
+    const link = nodes.get(id);
+    const shared = plan.peers.some(
+      (other) => other.id !== peer.id && nodes.get(other.id).path.includes(id),
+    );
+    return `<div class="profile-hop"><b>${esc(id)}</b>
+      ${shared ? '<span class="sub">共享链路，编辑会影响其他经过该链路的客户端</span>' : ""}
+      ${sourceRow(plan, link, "up", "上行", "↑ " + profile(link.up))}
+      ${sourceRow(plan, link, "down", "下行", "↓ " + profile(link.down))}
+      ${
+        link.signalBlocked || link.appliedBy.signalBlocked !== undefined
+          ? sourceRow(
+              plan,
+              link,
+              "signalBlocked",
+              "信令",
+              link.signalBlocked ? "信令隔离" : "信令正常",
+            )
+          : ""
+      }
+    </div>`;
+  });
+  return `<section class="profile-preview"><strong>${seconds(at)} 生效的路径与参数</strong>
+    <div class="sub">${esc([peer.id, ...path, "SFU"].join(" → "))}</div>${hops.join("")}
+  </section><strong>客户端初始配置</strong>`;
+}
+
+function direction(dir, name, p, initial, inherited) {
   const active = initial || !!p;
+  if (!active) p = inherited;
   const keys = limits
     .map(([key, label, max]) =>
       input(
@@ -37,6 +97,7 @@ function direction(dir, name, p, initial) {
     )
     .join("");
   return `<fieldset><legend>${initial ? name : checkbox("更新" + name, dir, active)}</legend>
+ ${initial ? "" : `<div class="sub" id="inherited-${dir}" ${active ? "hidden" : ""}></div>`}
  <div id="group-${dir}" ${active ? "" : "hidden"}><div class="grid four">${keys}</div>${checkbox("隔离这一路媒体", dir + "blocked", p?.blocked)}
  <details><summary>发送机会轨迹</summary>
  <p class="sub">每行一个毫秒时间戳，每次可发送 1500 字节。使用轨迹时请将带宽填 0，队列时延仍生效。清空可移除轨迹。</p>
@@ -88,8 +149,9 @@ function showError(e) {
   $("form-error").hidden = false;
   $("form-error").textContent = e.message || "无法保存";
 }
-export function editor(source, kind, index, onSave) {
-  let plan = structuredClone(source);
+export function editor(source, kind, index, onSave, persist = false) {
+  const plan = source;
+  const previewTime = +$("seek").value;
   const isStep = kind === "linkStep" || kind === "peerStep";
   const isLink = kind === "link" || kind === "linkStep";
   const isPeer = kind === "peer" || kind === "peerStep";
@@ -108,6 +170,7 @@ export function editor(source, kind, index, onSave) {
   const heading = names[kind];
   $("dialog-title").textContent =
     (isPeer || isLink ? (existing ? "编辑" : "新增") : "") + heading;
+  $("save").textContent = persist ? "保存" : "应用到草稿";
   $("form-error").hidden = true;
   $("delete").hidden = !existing;
   $("delete").textContent = "删除";
@@ -127,17 +190,20 @@ export function editor(source, kind, index, onSave) {
       ) +
       "</div>";
   if (isPeer || isLink) {
+    if (existing && kind === "peer")
+      fields += peerProfiles(plan, item, previewTime);
+    if (existing && isLink)
+      fields += linkStages(plan, item.link ?? item.id, isStep ? index : -1);
     if (isStep) {
       const chosen = isLink
         ? item.link || plan.links.at(-1).id
         : item.peer || plan.peers.at(-1).id;
-      const time = Number($("seek").value);
       fields +=
         '<div class="grid">' +
         input(
           "发生时间 ms",
           "at",
-          item.atMs ?? Math.min(time || 4000, plan.durationMs - 1),
+          item.atMs ?? Math.min(previewTime || 4000, plan.durationMs - 1),
           numeric(0, plan.durationMs - 1),
         ) +
         select(
@@ -156,13 +222,18 @@ export function editor(source, kind, index, onSave) {
       );
     }
     if (isLink) {
+      const effective =
+        existing && isStep
+          ? networkAt(plan, item.atMs, index).get(item.link)
+          : null;
       fields +=
-        direction("up", "上行", item.up, !isStep) +
+        direction("up", "上行", item.up, !isStep, effective?.up) +
         direction(
           "down",
           "下行",
           item.down || (!existing ? {} : undefined),
           !isStep,
+          effective?.down,
         );
       fields += select(
         "信令状态",
@@ -199,7 +270,26 @@ export function editor(source, kind, index, onSave) {
   for (const d of ["up", "down"]) {
     const enabled = $("form").elements.namedItem(d);
     if (enabled)
-      enabled.onchange = () => ($("group-" + d).hidden = !enabled.checked);
+      enabled.onchange = () => {
+        $("group-" + d).hidden = !enabled.checked;
+        const inherited = $("inherited-" + d);
+        if (inherited) inherited.hidden = enabled.checked;
+      };
+  }
+  if (kind === "linkStep") {
+    const at = $("form").elements.namedItem("at");
+    const id = $("form").elements.namedItem("id");
+    function showInherited() {
+      const link = networkAt(plan, +at.value, index).get(id.value);
+      for (const dir of ["up", "down"]) {
+        const label = dir === "up" ? "上行" : "下行";
+        const since = stageTime(plan, link.appliedBy[dir]);
+        $("inherited-" + dir).textContent =
+          "沿用" + since + " " + label + " · " + profile(link[dir]);
+      }
+    }
+    at.oninput = id.onchange = showInherited;
+    showInherited();
   }
   function renderPath() {
     $("path").innerHTML =
@@ -213,13 +303,44 @@ export function editor(source, kind, index, onSave) {
       b.disabled = path.includes(b.dataset.hop) || path.length >= 8;
   }
   if (isPeer) renderPath();
+  let dirty = false;
+  const stage = $("profile-stage");
+  $("fields").oninput = (e) => {
+    if (e.target !== stage) dirty = true;
+  };
+  function switchStage(id, step) {
+    if (
+      $("save").disabled ||
+      (dirty && !confirm("有尚未保存的修改，放弃修改并切换编辑内容？"))
+    ) {
+      if (stage) stage.value = String(isStep ? index : -1);
+      return;
+    }
+    if (step >= 0) editor(plan, "linkStep", step, onSave, persist);
+    else
+      editor(
+        plan,
+        "link",
+        plan.links.findIndex((l) => l.id === id),
+        onSave,
+        persist,
+      );
+  }
+  if (stage)
+    stage.onchange = () => switchStage(item.link ?? item.id, +stage.value);
   $("fields").onclick = (e) => {
     const b = e.target.closest("button");
+    if (b?.dataset.profile) {
+      switchStage(b.dataset.profile, +b.dataset.source);
+      return;
+    }
     if (b?.dataset.hop) {
+      dirty = true;
       path.push(b.dataset.hop);
       renderPath();
     }
     if (b?.dataset.remove !== undefined) {
+      dirty = true;
       path.splice(+b.dataset.remove, 1);
       renderPath();
     }
@@ -229,7 +350,7 @@ export function editor(source, kind, index, onSave) {
     try {
       const form = new FormData($("form"));
       const draft = structuredClone(plan);
-      let focus = 0;
+      let focus = kind === "link" ? 0 : previewTime;
       if (kind === "settings") {
         draft.name = form.get("name").trim();
         draft.durationMs = +form.get("duration");
@@ -238,7 +359,7 @@ export function editor(source, kind, index, onSave) {
         const parsed = JSON.parse(form.get("json"));
         if (!parsed || parsed.version !== 1) throw Error("请提供版本 1 的场景");
         const checked = await api("validate", parsed);
-        onSave(checked, 0);
+        await onSave(checked, 0);
         $("dialog").close();
         return;
       } else {
@@ -303,7 +424,7 @@ export function editor(source, kind, index, onSave) {
         }
       }
       const checked = await api("validate", draft);
-      onSave(checked, focus);
+      await onSave(checked, focus);
       $("dialog").close();
     } catch (e) {
       showError(e);
@@ -319,6 +440,13 @@ export function editor(source, kind, index, onSave) {
     if ($("delete").textContent === "确认删除") apply(true);
     else $("delete").textContent = "确认删除";
   };
-  $("dismiss").onclick = $("cancel").onclick = () => $("dialog").close();
-  $("dialog").showModal();
+  $("dialog").oncancel = (e) => {
+    if ($("save").disabled) e.preventDefault();
+  };
+  $("dismiss").onclick = $("cancel").onclick = () => {
+    if (!$("save").disabled) $("dialog").close();
+  };
+  if (!$("dialog").open) $("dialog").showModal();
+  else $("fields").querySelector("select,input,textarea")?.focus();
+  $("dialog").scrollTop = 0;
 }

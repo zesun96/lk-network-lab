@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"lk-network-lab/internal/library"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/runner"
 	"lk-network-lab/internal/scenario"
@@ -24,7 +25,11 @@ func fixture(t *testing.T) (*Jobs, http.Handler) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	jobs := New(h, []runner.Build{{Name: "a", SFU: "private-path"}, {Name: "b"}})
+	scenarios, err := library.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs := New(h, scenarios, []runner.Build{{Name: "a", SFU: "private-path"}, {Name: "b"}})
 	t.Cleanup(jobs.Close)
 	return jobs, jobs.Handler(local, trusted)
 }

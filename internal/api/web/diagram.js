@@ -1,14 +1,19 @@
 import { $, esc, seconds, roles, actions, profile } from "./format.js";
 
-function state(plan, at) {
+// Keep the source of each direction separate. Changing the uplink can leave
+// the downlink from an earlier step in effect, including an explicit reset.
+export function networkAt(plan, at, beforeStep = plan.timeline.length) {
   const nodes = new Map(
-    [...plan.peers, ...plan.links].map((n) => [n.id, { ...n }]),
+    [...plan.peers, ...plan.links].map((n) => [n.id, { ...n, appliedBy: {} }]),
   );
-  for (const change of plan.timeline) {
-    if (change.atMs > at) break;
+  for (const [index, change] of plan.timeline.entries()) {
+    if (change.atMs > at || (change.atMs === at && index >= beforeStep)) break;
+    if (index === beforeStep) continue;
     const target = nodes.get(change.link || change.peer);
     for (const key of ["path", "up", "down", "signalBlocked"]) {
-      if (change[key] !== undefined) target[key] = change[key];
+      if (change[key] === undefined) continue;
+      target[key] = change[key];
+      target.appliedBy[key] = index;
     }
   }
   return nodes;
@@ -113,7 +118,7 @@ function tag(n) {
 }
 
 export function diagram(plan, at) {
-  const nodes = state(plan, at);
+  const nodes = networkAt(plan, at);
   const { pos, width, height, vertical, lanes, edges } = layout(plan, nodes);
   const strokes = edges
     .map(([a, b]) => {

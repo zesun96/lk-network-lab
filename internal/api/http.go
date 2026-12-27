@@ -39,6 +39,7 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 
 func (j *Jobs) Handler(local, public string) http.Handler {
 	mux := http.NewServeMux()
+	j.scenarioRoutes(mux)
 	assets, _ := fs.Sub(web, "web")
 	mux.Handle("GET /", http.FileServerFS(assets))
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +47,7 @@ func (j *Jobs) Handler(local, public string) http.Handler {
 		for _, b := range j.builds {
 			builds = append(builds, map[string]string{"name": b.Name, "revision": b.Revision})
 		}
-		send(w, 200, map[string]any{"presets": scenario.Presets(), "builds": builds})
+		send(w, 200, map[string]any{"presets": scenario.Presets(), "builds": builds, "blank": scenario.Base("新场景", 30000)})
 	})
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		job := j.status()

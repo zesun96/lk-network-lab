@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"lk-network-lab/internal/library"
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/runner"
 	"lk-network-lab/internal/scenario"
@@ -42,13 +43,14 @@ type Jobs struct {
 	run        execute
 	builds     []runner.Build
 	history    *result.History
+	scenarios  *library.Store
 	cancel     context.CancelFunc
 	done       chan struct{}
 	closed     bool
 }
 
-func New(history *result.History, builds []runner.Build) *Jobs {
-	return &Jobs{history: history, builds: slices.Clone(builds), run: runner.Run}
+func New(history *result.History, scenarios *library.Store, builds []runner.Build) *Jobs {
+	return &Jobs{history: history, scenarios: scenarios, builds: slices.Clone(builds), run: runner.Run}
 }
 
 var ErrBusy = errors.New("another experiment is active or the service is shutting down")

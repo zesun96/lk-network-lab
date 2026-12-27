@@ -201,10 +201,30 @@ aside {
   font-size: 12px;
   color: var(--muted);
 }
+#scenarios,
 #presets,
 #history {
   display: grid;
   gap: 3px;
+}
+#scenarios {
+  max-height: 236px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#scenarios button {
+  gap: 10px;
+}
+#scenarios button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#scenarios .sub {
+  padding: 0 11px;
+  font-size: 12px;
+}
+#refresh-scenes {
+  font-size: 12px;
 }
 #presets {
   padding-bottom: 22px;
@@ -214,6 +234,7 @@ aside {
   max-height: 570px;
   overflow: auto;
 }
+#scenarios button,
 #presets button,
 #history button {
   display: flex;
@@ -227,16 +248,19 @@ aside {
   text-align: left;
   min-width: 0;
 }
+#scenarios button small,
 #presets button small,
 #history button small {
   font-weight: 400;
   color: var(--muted);
   font-size: 12px;
 }
+#scenarios button:hover,
 #presets button:hover,
 #history button:hover {
   background: var(--grey);
 }
+#scenarios button.active,
 #presets button.active,
 #history button.active {
   background: var(--mint);
@@ -313,6 +337,46 @@ main {
 .trace-options button {
   font-size: 13px;
   padding: 6px 11px;
+}
+#new-scene {
+  color: var(--blue);
+  border-color: #92c9bf;
+  background: var(--mint);
+  font-weight: 600;
+}
+.scene-actions {
+  margin-top: 10px;
+}
+.scene-actions button {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+#scene-state.unsaved {
+  color: #975d09;
+  font-weight: 600;
+}
+#scene-dialog {
+  width: min(460px, 96vw);
+}
+.scene-body,
+.scene-body label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.scene-body {
+  padding: 20px;
+  gap: 16px;
+}
+.scene-body label {
+  font-size: 13px;
+  color: #46586b;
+}
+#scene-confirm.danger {
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
 }
 .hero {
   padding: 26px 0 21px;
@@ -743,6 +807,37 @@ dialog .panel-head,
 #fields select {
   color: var(--ink);
 }
+.profile-preview {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--mint);
+  overflow-wrap: anywhere;
+}
+.profile-hop {
+  margin-top: 10px;
+  border-top: 1px solid #c3e0d7;
+  padding-top: 8px;
+}
+.profile-hop .sub {
+  margin-left: 8px;
+}
+.profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  margin-top: 6px;
+}
+.profile-row span {
+  flex: 1 1 220px;
+}
+.profile-row button {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--blue);
+  border-color: #afd5c9;
+}
 fieldset {
   margin: 0;
   border: 1px solid var(--line);
@@ -821,6 +916,17 @@ textarea {
   .side-title {
     display: none;
   }
+  .library-title {
+    display: flex;
+    padding: 0 0 7px;
+  }
+  #scenarios {
+    margin-bottom: 7px;
+  }
+  #scenarios button {
+    max-width: 270px;
+  }
+  #scenarios,
   #presets,
   #history {
     display: flex;
@@ -830,6 +936,7 @@ textarea {
     gap: 7px;
     scrollbar-width: thin;
   }
+  #scenarios button,
   #presets button,
   #history button {
     flex: none;

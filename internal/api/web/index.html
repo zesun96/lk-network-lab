@@ -20,6 +20,13 @@
     </header>
     <div class="layout">
       <aside>
+        <div class="side-title library-title">
+          <h2>我的场景 <span id="scene-count"></span></h2>
+          <button class="text" id="refresh-scenes" aria-label="刷新我的场景">
+            刷新
+          </button>
+        </div>
+        <div id="scenarios" aria-label="我的场景"></div>
         <div class="side-title">
           <h2>预设场景</h2>
           <span id="count"></span>
@@ -41,6 +48,7 @@
             <button id="tab-compare" data-tab="compare">回归对比</button>
           </div>
           <div class="row tools">
+            <button id="new-scene">＋ 新增场景</button>
             <button id="import">导入现场 / 场景</button>
             <input
               type="file"
@@ -60,6 +68,14 @@
               <div class="kicker">SCENARIO</div>
               <h1 id="title"></h1>
               <div id="subtitle" class="sub"></div>
+              <div class="row scene-actions">
+                <span id="scene-state" class="sub" role="status"></span>
+                <button class="primary" id="save-scene" hidden>保存场景</button>
+                <button id="copy-scene">拷贝场景</button>
+                <button class="danger" id="delete-scene" hidden>
+                  删除场景
+                </button>
+              </div>
             </div>
             <div class="row">
               <label class="compact"
@@ -100,7 +116,9 @@
             <div class="legend sub">
               <span><i></i>畅通</span><span><i class="weak"></i>受限</span
               ><span><i class="off"></i>隔离</span>
-              <span class="push">拖动时间轴预览，点击节点编辑初始配置</span>
+              <span class="push"
+                >拖动时间轴预览，点客户端查看路径，点链路编辑当前阶段</span
+              >
             </div>
           </div>
           <div class="panel">
@@ -135,7 +153,54 @@
         </footer>
       </main>
     </div>
-    <dialog id="dialog">
+    <dialog id="scene-dialog" aria-labelledby="scene-heading">
+      <form id="scene-form">
+        <div class="panel-head"><h2 id="scene-heading"></h2></div>
+        <div class="scene-body">
+          <p id="scene-hint"></p>
+          <label id="name-label"
+            >场景名称
+            <input
+              id="scene-name"
+              required
+              maxlength="160"
+              autocomplete="off"
+            />
+          </label>
+          <div id="scene-options" class="grid">
+            <label
+              >实验时长 ms
+              <input
+                type="number"
+                id="scene-duration"
+                min="3000"
+                max="300000"
+                required
+              />
+            </label>
+            <label
+              >随机种子
+              <input
+                type="number"
+                id="scene-seed"
+                min="0"
+                max="9007199254740991"
+                required
+              />
+            </label>
+          </div>
+          <p class="sub" id="scene-sharing">
+            保存在实验室服务器，获准访问该实验室的操作员都可以查看和修改。请勿填写个人信息。
+          </p>
+          <p class="error" id="scene-error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" class="push" id="scene-cancel">取消</button>
+          <button type="submit" class="primary" id="scene-confirm"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="dialog" aria-labelledby="dialog-title">
       <form id="form">
         <div class="panel-head">
           <h2 id="dialog-title"></h2>

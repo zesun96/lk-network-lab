@@ -55,7 +55,12 @@ The trusted observer forwards `/lab/` to the management service. All routes belo
 
 | Method and path | Purpose |
 | --- | --- |
-| GET `api/catalog` | Presets and build labels with revision hashes |
+| GET `api/catalog` | Presets, the `blank` starter plan and build labels with revision hashes |
+| GET `api/scenarios` | Saved scenario IDs, names, revisions, update times and durations, most recently updated first |
+| GET `api/scenarios/{id}` | Get the saved record with its `scenario` and `revision` |
+| POST `api/scenarios` | Create a new record from `{"scenario": …}`. To copy, supply the current plan with a distinct name. |
+| POST `api/scenarios/{id}` | Replace a saved plan with `{"revision": "…", "scenario": …}` |
+| POST `api/scenarios/{id}/delete` | Delete that revision using `{"revision": "…"}` |
 | GET `api/status` | Current or last job and persisted recent summaries |
 | GET `api/active/{jobID}` | Running scenario |
 | POST `api/validate` | Validate and normalize a plan |
@@ -65,6 +70,8 @@ The trusted observer forwards `/lab/` to the management service. All routes belo
 | GET `api/runs/{id}` | Complete saved report |
 | GET `api/runs/{id}/trace/{peer}` | Reconstruct the selected test endpoint's observed trace |
 | POST `api/compare` | Select reports with `{"ids": ["…", "…"]}` |
+
+Saved plans use the `scenarios/` subdirectory of `-state`, by default `state/runs/scenarios/`. The server creates IDs and revisions and validates plans before writing them. A duplicate name or stale revision returns 409. A deleted or unknown ID returns 404. Keep only one running lab service per state directory. All authorized operators of that service share the same library. The limit is 256 scenarios, 8 MiB per stored record and 256 MiB total. Reaching capacity rejects the write and preserves existing plans. Deleting a scenario leaves historical reports intact. A copied plan keeps the same comparison fingerprint until conditions change.
 
 A private directory at `state/runs` holds completed reports across restarts, bounded to the newest 60 or 256 MiB. Use a dedicated directory. Atomic file replacement protects completed runs. Interrupted runs are discarded. A run keeps at most 100,000 telemetry rows. Truncation is flagged and disables refitting. Review any names you type before sharing an export.
 
