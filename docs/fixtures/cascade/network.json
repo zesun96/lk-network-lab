@@ -1,0 +1,219 @@
+{
+  "case": "network",
+  "startedUtc": "2026-12-27T02:19:13Z",
+  "plan": {"regions":3,"users":12,"publishers":6,"subscriptions":5,"joinsPerSecond":12,"target":60},
+  "ready": true,
+  "warmupMs": 2627,
+  "joinP95Ms": 15,
+  "firstP95Ms": 483,
+  "steady": {
+    "durationMs": 8000,
+    "minUsers": 12,
+    "minRecent": 60,
+    "minVerified": 60,
+    "maxGapMs": 102,
+    "maxAgeMs": 99,
+    "meanMbps": 7.357,
+    "peakMbps": 9.182,
+    "packets": 7860,
+    "markers": 4800,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "maxExtraPublications": 0,
+    "directions": {"fra>fra":4,"fra>syd":8,"fra>usw":8,"syd>fra":8,"syd>syd":4,"syd>usw":8,"usw>fra":8,"usw>syd":8,"usw>usw":4},
+    "relayMbps": {"out":1.645,"in":0.864}
+  },
+  "owners": {"fra":"relay-0","syd":"relay-0","usw":"relay-0"},
+  "sfu": {
+    "fra": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0},
+    "syd": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0},
+    "usw": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0}
+  },
+  "decoded": {
+    "syd>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "syd>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "syd>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "usw>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "usw>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "usw>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "fra>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "fra>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "fra>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102}
+  },
+  "profiles": [
+    {
+      "delayMs": 30,
+      "lossPct": 0,
+      "tc": {"to-usw":{"packets":1545,"drops":0},"to-relay":{"packets":888,"drops":0}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":99,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":102,"maxAgeMs":87,"markers":4800}
+      },
+      "durationMs": 15000,
+      "meanMbps": 7.371,
+      "decodedAffected": {"frames":600,"matching":600,"maxGapMs":102},
+      "rttMs": 60.061,
+      "passed": true
+    },
+    {
+      "delayMs": 80,
+      "lossPct": 0,
+      "tc": {"to-usw":{"packets":1547,"drops":0},"to-relay":{"packets":897,"drops":0}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":101,"maxAgeMs":98,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":102,"maxAgeMs":89,"markers":4800}
+      },
+      "durationMs": 15000,
+      "meanMbps": 7.338,
+      "decodedAffected": {"frames":600,"matching":600,"maxGapMs":103},
+      "rttMs": 160.035,
+      "passed": true
+    },
+    {
+      "delayMs": 150,
+      "lossPct": 0,
+      "tc": {"to-usw":{"packets":1538,"drops":0},"to-relay":{"packets":895,"drops":0}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":99,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":102,"maxAgeMs":97,"markers":4800}
+      },
+      "durationMs": 15000,
+      "meanMbps": 7.319,
+      "decodedAffected": {"frames":600,"matching":600,"maxGapMs":102},
+      "rttMs": 300.041,
+      "passed": true
+    },
+    {
+      "delayMs": 0,
+      "lossPct": 1,
+      "tc": {"to-usw":{"packets":1562,"drops":13},"to-relay":{"packets":907,"drops":9}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":100,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":99,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":200,"maxAgeMs":198,"markers":4800}
+      },
+      "durationMs": 14999,
+      "meanMbps": 7.417,
+      "decodedAffected": {"frames":596,"matching":580,"maxGapMs":380},
+      "passed": true
+    },
+    {
+      "delayMs": 0,
+      "lossPct": 3,
+      "tc": {"to-usw":{"packets":1563,"drops":64},"to-relay":{"packets":931,"drops":19}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":98,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":201,"maxAgeMs":186,"markers":4800}
+      },
+      "durationMs": 15000,
+      "meanMbps": 7.349,
+      "decodedAffected": {"frames":583,"matching":505,"maxGapMs":329},
+      "passed": true
+    },
+    {
+      "delayMs": 0,
+      "lossPct": 5,
+      "tc": {"to-usw":{"packets":1652,"drops":112},"to-relay":{"packets":1014,"drops":59}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":99,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":301,"maxAgeMs":186,"markers":4808}
+      },
+      "durationMs": 14999,
+      "meanMbps": 7.377,
+      "decodedAffected": {"frames":562,"matching":429,"maxGapMs":420},
+      "passed": true
+    },
+    {
+      "delayMs": 0,
+      "lossPct": 10,
+      "tc": {"to-usw":{"packets":1674,"drops":199},"to-relay":{"packets":1053,"drops":87}},
+      "groups": {
+        "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":1800},
+        "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":98,"markers":2400},
+        "affected": {"expected":32,"minRecent":32,"maxGapMs":301,"maxAgeMs":298,"markers":4804}
+      },
+      "durationMs": 15000,
+      "meanMbps": 7.383,
+      "decodedAffected": {"frames":552,"matching":339,"maxGapMs":520},
+      "passed": true
+    }
+  ],
+  "cut": {
+    "tc": {"to-usw":{"packets":0,"drops":474},"to-relay":{"packets":0,"drops":272}},
+    "groups": {
+      "local": {"expected":12,"minRecent":12,"maxGapMs":102,"maxAgeMs":99,"markers":660},
+      "other": {"expected":16,"minRecent":16,"maxGapMs":101,"maxAgeMs":99,"markers":880},
+      "affected": {"expected":32,"minRecent":0,"maxGapMs":0,"maxAgeMs":6086,"markers":0}
+    },
+    "durationMs": 5996,
+    "decodedFrames": {"syd>syd":55,"syd>usw":0,"syd>fra":55,"usw>syd":0,"usw>usw":55,"usw>fra":0,"fra>syd":55,"fra>usw":0,"fra>fra":55}
+  },
+  "recovery": {
+    "allReceivingByMs": 489,
+    "groups": {
+      "local": {"expected":12,"minRecent":12,"maxGapMs":101,"maxAgeMs":99,"markers":2220},
+      "other": {"expected":16,"minRecent":16,"maxGapMs":102,"maxAgeMs":99,"markers":2960},
+      "affected": {"expected":32,"minRecent":32,"maxGapMs":6101,"maxAgeMs":98,"markers":6491}
+    },
+    "maxExtraPublications": 0,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "stableMinRecent": 60,
+    "stableMaxExtra": 0,
+    "stableMinMatchingFrames": 80
+  },
+  "decodedRecovery": {
+    "syd>syd": {"frames":189,"matching":189,"distinct":80,"maxGapMs":102,"matchingByMs":91,"matchingGapMs":100},
+    "syd>usw": {"frames":219,"matching":217,"distinct":82,"maxGapMs":610,"matchingByMs":195,"matchingGapMs":6204},
+    "syd>fra": {"frames":189,"matching":189,"distinct":80,"maxGapMs":102,"matchingByMs":91,"matchingGapMs":100},
+    "usw>syd": {"frames":186,"matching":183,"distinct":83,"maxGapMs":620,"matchingByMs":894,"matchingGapMs":6921},
+    "usw>usw": {"frames":190,"matching":190,"distinct":80,"maxGapMs":102,"matchingByMs":73,"matchingGapMs":100},
+    "usw>fra": {"frames":186,"matching":183,"distinct":83,"maxGapMs":620,"matchingByMs":894,"matchingGapMs":6921},
+    "fra>syd": {"frames":190,"matching":190,"distinct":80,"maxGapMs":102,"matchingByMs":56,"matchingGapMs":100},
+    "fra>usw": {"frames":220,"matching":214,"distinct":86,"maxGapMs":510,"matchingByMs":159,"matchingGapMs":6202},
+    "fra>fra": {"frames":190,"matching":190,"distinct":80,"maxGapMs":102,"matchingByMs":56,"matchingGapMs":100}
+  },
+  "observer": {
+    "partial": false,
+    "matched": {
+      "fra": {"peers":9,"samples":1109,"up":18226167,"down":65010612,"nacks":5474,"rtx":513012,"pli":14,"lost":97},
+      "syd": {"peers":9,"samples":1109,"up":18229059,"down":65030029,"nacks":5474,"rtx":513012,"pli":14,"lost":97},
+      "usw": {"peers":9,"samples":1172,"up":17809757,"down":66641344,"nacks":7516,"rtx":1877827,"pli":14,"lost":131}
+    }
+  },
+  "peak": {
+    "collector": {"rssMiB":25.8,"cores":0.04},
+    "sfu-syd": {"rssMiB":86.7,"cores":0.24},
+    "sfu-usw": {"rssMiB":87,"cores":0.24},
+    "sfu-fra": {"rssMiB":86,"cores":0.22},
+    "redis": {"rssMiB":14.7,"cores":0.04},
+    "nats": {"rssMiB":15.9,"cores":0.02},
+    "relay-0": {"rssMiB":94.8,"cores":0.24},
+    "allSFUs": {"rssMiB":259.7,"cores":0.7},
+    "clients": {"rssMiB":81.8,"cores":0.32}
+  },
+  "minAvailableMiB": 8343,
+  "final": {
+    "Joined": 12,
+    "Active": 12,
+    "Sending": 6,
+    "Receivers": 12,
+    "Reconnects": 0,
+    "Invalid": 0,
+    "Failed": 0,
+    "SubscribeErrors": 0,
+    "overlapEdges": 0,
+    "flushes": 0,
+    "lateFlushes": 0,
+    "lateFlushEdges": 0,
+    "verified": 60,
+    "recent": 60
+  },
+  "clientExit": 0,
+  "passed": true
+}

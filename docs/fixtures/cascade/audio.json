@@ -1,0 +1,19 @@
+{
+  "case": "audio",
+  "startedUtc": "2026-12-27T02:14:18Z",
+  "tests": {
+    "TestSydneySpeakerReachesBothRegions": "PASS",
+    "TestUSSpeakerReachesSydney": "PASS",
+    "TestRelayedRTPIsRewrappedButPayloadIsIdentical": "PASS",
+    "TestNoRelayLoops": "PASS",
+    "TestThreeRegionBidirectionalFanout": "PASS",
+    "TestSpeakerLeavingCleansUpRelayedTracks": "PASS",
+    "TestDeactivatingOneRegionDoesNotDisturbOthers": "PASS",
+    "TestRelayOwnershipIsReported": "PASS",
+    "TestOnlyOpusIsRelayed": "PASS",
+    "TestVanillaClientSeesRelayedTrackAsOrdinaryMicrophoneAudio": "PASS",
+    "TestSpeakingIndicatorsResolveToTheRealSpeaker": "PASS"
+  },
+  "exit": 0,
+  "passed": true
+}

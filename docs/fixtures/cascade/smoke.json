@@ -1,0 +1,81 @@
+{
+  "case": "smoke",
+  "startedUtc": "2026-12-27T02:15:02Z",
+  "plan": {"regions":3,"users":12,"publishers":6,"subscriptions":5,"joinsPerSecond":12,"target":60},
+  "ready": true,
+  "warmupMs": 2628,
+  "joinP95Ms": 14,
+  "firstP95Ms": 478,
+  "steady": {
+    "durationMs": 7999,
+    "minUsers": 12,
+    "minRecent": 60,
+    "minVerified": 60,
+    "maxGapMs": 102,
+    "maxAgeMs": 100,
+    "meanMbps": 7.358,
+    "peakMbps": 9.163,
+    "packets": 7860,
+    "markers": 4800,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "maxExtraPublications": 0,
+    "directions": {"fra>fra":4,"fra>syd":8,"fra>usw":8,"syd>fra":8,"syd>syd":4,"syd>usw":8,"usw>fra":8,"usw>syd":8,"usw>usw":4},
+    "relayMbps": {"out":1.645,"in":0.864}
+  },
+  "owners": {"fra":"relay-0","syd":"relay-0","usw":"relay-0"},
+  "sfu": {
+    "fra": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0},
+    "syd": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0},
+    "usw": {"Users":4,"Publishers":2,"RelayPublishers":4,"RelaySubscribers":1,"RelayTracks":4,"ExtraTracks":0,"Other":0}
+  },
+  "decoded": {
+    "syd>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "syd>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "syd>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "usw>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "usw>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":101},
+    "usw>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "fra>syd": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "fra>usw": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102},
+    "fra>fra": {"frames":80,"matching":80,"distinct":80,"maxGapMs":102}
+  },
+  "observer": {
+    "partial": false,
+    "matched": {
+      "fra": {"peers":9,"samples":69,"up":1008226,"down":3039930,"nacks":0,"rtx":0,"pli":14,"lost":0},
+      "usw": {"peers":9,"samples":58,"up":945889,"down":2287898,"nacks":0,"rtx":0,"pli":13,"lost":0},
+      "syd": {"peers":9,"samples":54,"up":798137,"down":2064741,"nacks":0,"rtx":0,"pli":14,"lost":0}
+    }
+  },
+  "peak": {
+    "collector": {"rssMiB":21.5,"cores":0.02},
+    "sfu-syd": {"rssMiB":73.1,"cores":0.24},
+    "sfu-usw": {"rssMiB":73.1,"cores":0.26},
+    "sfu-fra": {"rssMiB":72.1,"cores":0.22},
+    "redis": {"rssMiB":14.7,"cores":0.04},
+    "nats": {"rssMiB":15.5,"cores":0.02},
+    "relay-0": {"rssMiB":50.4,"cores":0.26},
+    "allSFUs": {"rssMiB":218.4,"cores":0.72},
+    "clients": {"rssMiB":55.3,"cores":0.3}
+  },
+  "minAvailableMiB": 8489,
+  "final": {
+    "Joined": 12,
+    "Active": 12,
+    "Sending": 6,
+    "Receivers": 12,
+    "Reconnects": 0,
+    "Invalid": 0,
+    "Failed": 0,
+    "SubscribeErrors": 0,
+    "overlapEdges": 0,
+    "flushes": 0,
+    "lateFlushes": 0,
+    "lateFlushEdges": 0,
+    "verified": 60,
+    "recent": 60
+  },
+  "clientExit": 0,
+  "passed": true
+}

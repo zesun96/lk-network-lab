@@ -1,0 +1,80 @@
+{
+  "case": "triple",
+  "startedUtc": "2026-12-27T02:17:55Z",
+  "plan": {"regions":3,"users":300,"publishers":17,"subscriptions":16,"joinsPerSecond":12,"target":4800},
+  "ready": true,
+  "warmupMs": 26514,
+  "joinP95Ms": 14,
+  "firstP95Ms": 256,
+  "steady": {
+    "durationMs": 40000,
+    "minUsers": 300,
+    "minRecent": 4800,
+    "minVerified": 4800,
+    "maxGapMs": 136,
+    "maxAgeMs": 105,
+    "meanMbps": 589.207,
+    "peakMbps": 674.001,
+    "packets": 3144031,
+    "markers": 1920000,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "maxExtraPublications": 0,
+    "directions": {
+      "fra>fra": 470,
+      "fra>syd": 472,
+      "fra>usw": 470,
+      "syd>fra": 564,
+      "syd>syd": 564,
+      "syd>usw": 566,
+      "usw>fra": 566,
+      "usw>syd": 564,
+      "usw>usw": 564
+    },
+    "relayMbps": {"out":4.618,"in":2.469}
+  },
+  "owners": {"fra":"relay-0","syd":"relay-0","usw":"relay-0"},
+  "sfu": {
+    "fra": {"Users":100,"Publishers":5,"RelayPublishers":12,"RelaySubscribers":1,"RelayTracks":12,"ExtraTracks":0,"Other":0},
+    "syd": {"Users":100,"Publishers":6,"RelayPublishers":11,"RelaySubscribers":1,"RelayTracks":11,"ExtraTracks":0,"Other":0},
+    "usw": {"Users":100,"Publishers":6,"RelayPublishers":11,"RelaySubscribers":1,"RelayTracks":11,"ExtraTracks":0,"Other":0}
+  },
+  "observer": {
+    "partial": false,
+    "matched": {
+      "usw": {"peers":112,"samples":17373,"up":19256227,"down":1288053179,"nacks":0,"rtx":0,"pli":868,"lost":0},
+      "syd": {"peers":112,"samples":17284,"up":19254075,"down":1281619929,"nacks":0,"rtx":0,"pli":857,"lost":0},
+      "fra": {"peers":113,"samples":17250,"up":19068885,"down":1274513648,"nacks":0,"rtx":0,"pli":840,"lost":0}
+    }
+  },
+  "peak": {
+    "collector": {"rssMiB":128.7,"cores":0.1},
+    "sfu-syd": {"rssMiB":709.2,"cores":1.1},
+    "sfu-usw": {"rssMiB":641.1,"cores":0.94},
+    "sfu-fra": {"rssMiB":656.2,"cores":1.1},
+    "redis": {"rssMiB":14.7,"cores":0.02},
+    "nats": {"rssMiB":15.7,"cores":0.02},
+    "relay-0": {"rssMiB":156.1,"cores":0.36},
+    "allSFUs": {"rssMiB":2006.5,"cores":2.66},
+    "clients": {"rssMiB":1077.5,"cores":2.9}
+  },
+  "minAvailableMiB": 5435,
+  "final": {
+    "Joined": 300,
+    "Active": 300,
+    "Sending": 17,
+    "Receivers": 300,
+    "Reconnects": 0,
+    "Invalid": 0,
+    "Failed": 0,
+    "SubscribeErrors": 0,
+    "overlapEdges": 0,
+    "flushes": 0,
+    "lateFlushes": 0,
+    "lateFlushEdges": 0,
+    "verified": 4800,
+    "recent": 4800
+  },
+  "clientExit": 0,
+  "passed": true
+}

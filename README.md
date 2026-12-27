@@ -11,4 +11,4 @@ go run ./cmd/lab serve
 
 Open [the local lab](http://127.0.0.1:18791/). The optional [LAN portal](docs/qa.md) adds tester access, multi-room load tests and Linux network isolation.
 
-[Setup and replay](docs/guide.md) · [Chinese guide](docs/guide.zh-CN.md) · [Architecture and validation](docs/architecture.zh-CN.md)
+[Setup and replay](docs/guide.md) · [Chinese guide](docs/guide.zh-CN.md) · [Architecture and validation](docs/architecture.zh-CN.md) · [SFU cascading](docs/cascade.zh-CN.md)

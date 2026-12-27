@@ -1,0 +1,56 @@
+{
+  "case": "single",
+  "startedUtc": "2026-12-27T02:15:26Z",
+  "plan": {"regions":1,"users":300,"publishers":17,"subscriptions":16,"joinsPerSecond":12,"target":4800},
+  "ready": true,
+  "warmupMs": 26510,
+  "joinP95Ms": 15,
+  "firstP95Ms": 259,
+  "steady": {
+    "durationMs": 40000,
+    "minUsers": 300,
+    "minRecent": 4800,
+    "minVerified": 4800,
+    "maxGapMs": 136,
+    "maxAgeMs": 116,
+    "meanMbps": 589.182,
+    "peakMbps": 670.078,
+    "packets": 3143926,
+    "markers": 1920000,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "maxExtraPublications": 0,
+    "directions": {"syd>syd":4800},
+    "relayMbps": {"out":0,"in":0}
+  },
+  "sfu": {"syd":{"Users":300,"Publishers":17,"RelayPublishers":0,"RelaySubscribers":0,"RelayTracks":0,"ExtraTracks":0,"Other":0}},
+  "observer": {
+    "partial": false,
+    "matched": {"syd":{"peers":300,"samples":51066,"up":23234403,"down":3837967600,"nacks":0,"rtx":0,"pli":808,"lost":0}}
+  },
+  "peak": {
+    "collector": {"rssMiB":142.9,"cores":0.1},
+    "sfu-syd": {"rssMiB":1772.1,"cores":2.62},
+    "allSFUs": {"rssMiB":1772.1,"cores":2.62},
+    "clients": {"rssMiB":1136,"cores":2.56}
+  },
+  "minAvailableMiB": 5659,
+  "final": {
+    "Joined": 300,
+    "Active": 300,
+    "Sending": 17,
+    "Receivers": 300,
+    "Reconnects": 0,
+    "Invalid": 0,
+    "Failed": 0,
+    "SubscribeErrors": 0,
+    "overlapEdges": 0,
+    "flushes": 0,
+    "lateFlushes": 0,
+    "lateFlushEdges": 0,
+    "verified": 4800,
+    "recent": 4800
+  },
+  "clientExit": 0,
+  "passed": true
+}

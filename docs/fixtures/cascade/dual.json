@@ -1,0 +1,67 @@
+{
+  "case": "dual",
+  "startedUtc": "2026-12-27T02:16:39Z",
+  "plan": {"regions":2,"users":300,"publishers":17,"subscriptions":16,"joinsPerSecond":12,"target":4800},
+  "ready": true,
+  "warmupMs": 26512,
+  "joinP95Ms": 14,
+  "firstP95Ms": 256,
+  "steady": {
+    "durationMs": 40000,
+    "minUsers": 300,
+    "minRecent": 4800,
+    "minVerified": 4800,
+    "maxGapMs": 136,
+    "maxAgeMs": 106,
+    "meanMbps": 589.218,
+    "peakMbps": 672.841,
+    "packets": 3144077,
+    "markers": 1920000,
+    "changedEdges": 0,
+    "overlapEdges": 0,
+    "maxExtraPublications": 0,
+    "directions": {"syd>syd":1269,"syd>usw":1272,"usw>syd":1131,"usw>usw":1128},
+    "relayMbps": {"out":2.327,"in":2.398}
+  },
+  "owners": {"syd":"relay-0","usw":"relay-0"},
+  "sfu": {
+    "syd": {"Users":150,"Publishers":9,"RelayPublishers":8,"RelaySubscribers":1,"RelayTracks":8,"ExtraTracks":0,"Other":0},
+    "usw": {"Users":150,"Publishers":8,"RelayPublishers":9,"RelaySubscribers":1,"RelayTracks":9,"ExtraTracks":0,"Other":0}
+  },
+  "observer": {
+    "partial": false,
+    "matched": {
+      "syd": {"peers":159,"samples":25851,"up":20445932,"down":1929930324,"nacks":0,"rtx":0,"pli":965,"lost":0},
+      "usw": {"peers":160,"samples":25751,"up":20320374,"down":1915752694,"nacks":0,"rtx":0,"pli":941,"lost":0}
+    }
+  },
+  "peak": {
+    "collector": {"rssMiB":142.9,"cores":0.1},
+    "sfu-syd": {"rssMiB":897.2,"cores":1.28},
+    "sfu-usw": {"rssMiB":959.1,"cores":1.42},
+    "redis": {"rssMiB":14.7,"cores":0.02},
+    "nats": {"rssMiB":14.9,"cores":0.02},
+    "relay-0": {"rssMiB":101.6,"cores":0.24},
+    "allSFUs": {"rssMiB":1856.3,"cores":2.32},
+    "clients": {"rssMiB":1073.3,"cores":2.8}
+  },
+  "minAvailableMiB": 5589,
+  "final": {
+    "Joined": 300,
+    "Active": 300,
+    "Sending": 17,
+    "Receivers": 300,
+    "Reconnects": 0,
+    "Invalid": 0,
+    "Failed": 0,
+    "SubscribeErrors": 0,
+    "overlapEdges": 0,
+    "flushes": 0,
+    "lateFlushes": 0,
+    "lateFlushEdges": 0,
+    "verified": 4800,
+    "recent": 4800
+  },
+  "clientExit": 0,
+  "passed": true
+}
