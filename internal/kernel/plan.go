@@ -135,7 +135,7 @@ func Compile(q Request) (Tree, error) {
 		if !q.Approximate {
 			return t, errors.New("fixed bursts have no exact NetEm mapping; opt into correlated loss or use the browser relay")
 		}
-		t.Warnings = append(t.Warnings, "Fixed bursts use a correlated NetEm loss model. Compare observed distributions.")
+		t.Warnings = append(t.Warnings, "NetEm uses Gilbert-Elliott loss with a target mean burst length. Individual bursts vary.")
 	}
 	for _, h := range t.Hops {
 		if h.Parent < 0 {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	netemargs "lk-network-lab/internal/netem"
 	"lk-network-lab/internal/scenario"
 )
 
@@ -79,17 +80,12 @@ func netem(dev, op string, p scenario.Profile) []string {
 			args = append(args, strconv.Itoa(p.Jitter)+"ms")
 		}
 	}
-	correlation := 0.0
-	if p.Burst > 1 {
-		correlation = 100 - 100/float64(p.Burst)
-	}
 	if p.Block {
 		p.Loss = 100
-		correlation = 0
 		p.Duplicate = 0
 	}
 	percent := func(v float64) string { return strconv.FormatFloat(v, 'f', 8, 64) + "%" }
-	args = append(args, "loss", "random", percent(p.Loss), percent(correlation))
+	args = append(args, netemargs.Loss(p.Loss, p.Burst)...)
 	if p.Duplicate > 0 {
 		args = append(args, "duplicate", percent(p.Duplicate))
 	}

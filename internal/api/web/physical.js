@@ -13,6 +13,8 @@ import {
 } from "./format.js";
 
 const physical = (route, data) => api("physical/" + route, data);
+const virtualPage = location.pathname.endsWith("/pve/physical.html");
+let callPending = false;
 const directions = {
   both: "Both directions",
   up: "Upstream",
@@ -28,6 +30,7 @@ const phases = {
   pending: "Pending",
   running: "Running",
   stopping: "Stopping",
+  recovering: "Checking media recovery",
   completed: "Completed",
   stopped: "Stopped",
   failed: "Failed",
@@ -591,6 +594,31 @@ function unavailable() {
     return t("Monitoring only. Live traffic control is disabled.");
   if (!state.policyReady)
     return t("deploy the current device configuration before live tests");
+  if (state.virtual) {
+    const v = state.virtual;
+    if (
+      !v.call ||
+      !v.peers.every(
+        (p) =>
+          p.fresh &&
+          p.joined &&
+          p.call === v.call &&
+          p.received &&
+          p.gapMs < 1000,
+      )
+    )
+      return t(
+        "start a virtual call and wait for both phones to receive audio",
+      );
+    if (inspected && v.until - state.now < inspected.durationMs + 2000)
+      return t("start a new call to cover the full test duration");
+    const phones = { a: "10.61.10.20", b: "10.61.20.20" };
+    if (
+      field("client").trim() &&
+      phones[field("target")] !== field("client").trim()
+    )
+      return t("choose the virtual phone on the selected test link");
+  }
   const path = selectedSegment();
   if (path) {
     const b = path.binding;
@@ -621,7 +649,8 @@ function permissions() {
   $("gate").textContent = reason;
   $("live-run").disabled = $("dry-run").disabled || !!reason;
   $("confirm-live").disabled = $("live-run").disabled || !$("approve").checked;
-  $("stop").disabled = pending || state?.active?.state === "stopping";
+  $("stop").disabled =
+    pending || ["stopping", "recovering"].includes(state?.active?.state);
   if (
     $("confirm").open &&
     !pending &&
@@ -750,6 +779,39 @@ function historyList() {
       )
     : `<p class="empty">${t("No physical tests or rehearsals yet.")}</p>`;
 }
+// One request behind the heartbeat. The gateway connection bypasses
+// media shaping, and its HTTP duration includes server processing.
+function controlTime(point) {
+  if (!point) return "—";
+  return point.failures
+    ? t("{count} consecutive failures", { count: count(point.failures) })
+    : point.elapsedMs + " ms";
+}
+function slowControl(point) {
+  return point && (point.failures > 0 || point.elapsedMs >= 250);
+}
+function controlSummary(run) {
+  const values = run.samples.map((s) => s.control).filter(Boolean);
+  if (!run.controlStart && !values.length) return "";
+  const peak = values
+    .filter((v) => !v.failures)
+    .sort((a, b) => b.elapsedMs - a.elapsedMs)[0];
+  const failures = values.length
+    ? Math.max(...values.map((v) => v.failures))
+    : undefined;
+  const summary = table(
+    ["Control at start", "Peak control time", "Max consecutive failures"],
+    [row(controlTime(run.controlStart), controlTime(peak), count(failures))],
+  );
+  return (
+    summary +
+    (slowControl(run.controlStart) || values.some(slowControl)
+      ? warnings([
+          "Gateway requests took at least 250 ms or failed. This path bypasses media shaping. Check the underlying network and controller load.",
+        ])
+      : "")
+  );
+}
 function samples(run) {
   if (!run.live || !run.samples?.length) return "";
   const rows = run.samples.map((s) => {
@@ -761,6 +823,7 @@ function samples(run) {
     );
     return row(
       when(s.at),
+      controlTime(s.control),
       rate(s.port?.up ? s.port.rxBps : null),
       rate(s.port?.up ? s.port.txBps : null),
       count(s.up?.drops) + " / " + count(s.down?.drops),
@@ -768,7 +831,96 @@ function samples(run) {
       count(sw?.errors),
     );
   });
-  return `<details><summary>${t("Gateway samples {count}", { count: rows.length })}</summary>${table(["Time", "Upstream", "Downstream", "Drops ↑ / ↓", "Stations", "Switch errors"], rows)}</details>`;
+  return (
+    controlSummary(run) +
+    `<details><summary>${t("Gateway samples {count}", { count: rows.length })}</summary>${table(["Time", "Gateway request", "Upstream", "Downstream", "Drops ↑ / ↓", "Stations", "Switch errors"], rows)}</details>`
+  );
+}
+function callSamples(r) {
+  if (!r.virtualStart) return "";
+  const frames = [
+    r.virtualStart,
+    ...r.samples
+      .map((s) => s.virtual)
+      .filter((v) => v && v.call === r.virtualStart.call),
+  ];
+  if (r.recovery?.after?.call === r.virtualStart.call)
+    frames.push(r.recovery.after);
+  const last = frames.at(-1);
+  const outcome = r.recovery
+    ? badge(
+        t(
+          r.recovery.confirmed
+            ? "Both phones receiving after cleanup"
+            : "Media recovery not confirmed",
+        ),
+        r.recovery.confirmed ? "ok" : "bad",
+      ) +
+      " " +
+      esc(
+        t("Checked {time} after gateway cleanup", {
+          time: seconds(r.recovery.checkedAt - r.recovery.removedAt),
+        }),
+      )
+    : esc(t("No post-test media check recorded"));
+  const summaryRows = last.peers.map((p, i) => {
+    const start = r.virtualStart.peers[i];
+    const comparable =
+      p.call === start.call &&
+      p.received >= start.received &&
+      p.reconnects >= start.reconnects;
+    return row(
+      t("Virtual phone {id}", { id: p.id.toUpperCase() }),
+      comparable ? count(p.received - start.received) : "—",
+      p.received ? p.longestMs + " ms" : "—",
+      comparable ? count(p.reconnects - start.reconnects) : "—",
+      comparable && p.missedPolls >= start.missedPolls
+        ? count(p.missedPolls - start.missedPolls)
+        : "—",
+      when(p.seen),
+    );
+  });
+  const rows = frames.map((v) =>
+    row(
+      ...v.peers.flatMap((p) => [
+        when(p.seen),
+        count(p.received),
+        p.received ? p.gapMs + " ms" : "—",
+      ]),
+      count(v.sfuRows),
+    ),
+  );
+  const totals = r.sfuRows || [];
+  const format = (value) => (Number.isFinite(value) ? +value.toFixed(2) : "—");
+  const events = totals.map((x) =>
+    row(
+      when(x.at),
+      x.peer || "—",
+      x.kind === "sample" ? t("Sample") : x.kind,
+      x.source === "microphone"
+        ? t("Opus audio")
+        : x.source === "signal"
+          ? t("Signaling")
+          : x.source || "—",
+      translated(directions, x.dir || "—"),
+      count(x.packets),
+      count(x.lost),
+      count(x.rtx),
+      count(x.nacks),
+      format(x.rtt),
+      format(x.jitter),
+    ),
+  );
+  return (
+    `<div><h2>${t("Virtual call")}</h2><p>${outcome}</p>
+    ${table(["Participant", "RTP received in window", "Call max gap", "Reconnects in window", "Missed polls", "Last seen"], summaryRows)}</div>
+    <details><summary>${t("Virtual call · RTP samples")}</summary>
+  <p class="sub">${t("Cumulative counters for call {id}", { id: esc(r.virtualStart.call) })}</p>
+  ${table(["Time A", "RTP ↓ A", "Packet age A", "Time B", "RTP ↓ B", "Packet age B", "SFU events"], rows)}</details>` +
+    (events.length
+      ? `<details><summary>${t("SFU events")} · ${events.length}</summary>${table(["Time", "Participant", "Event", "Source", "Direction", "Packets", "Lost", "RTX (B)", "NACK", "RTT (ms)", "Jitter (ms)"], events)}</details>`
+      : "")
+  );
 }
 function renderReport() {
   const r = report;
@@ -780,7 +932,11 @@ function renderReport() {
  <div class="sub">${t("Run ID ")}${esc(r.id)}${r.joinId ? " · joinId " + esc(r.joinId) : ""}</div></div>` +
     warnings(r.error ? [r.error] : []) +
     counters(r) +
+    (r.burstModel === "gemodel"
+      ? `<p class="sub">${t("Gilbert–Elliott burst loss · lengths are averages")}</p>`
+      : "") +
     samples(r) +
+    callSamples(r) +
     `<div><p>${t("Steps applied {count}", { count: count(r.applied) })} · ${seconds(r.durationMs)}</p>${steps(r)}</div>` +
     warnings(r.warnings);
 }
@@ -811,8 +967,90 @@ function reload() {
   permissions();
   $("replay").scrollIntoView({ block: "start" });
 }
+function callView() {
+  const v = state?.virtual;
+  if (!v) return;
+  $("virtual").hidden = false;
+  const running = !!v.call;
+  const ready =
+    connected &&
+    state.agent.online &&
+    state.agent.enabled &&
+    state.policyReady &&
+    v.peers.every((p) => p.fresh) &&
+    !state.publishing;
+  $("start-call").hidden = running;
+  $("start-call").disabled =
+    callPending || v.starting || !ready || !!state.active;
+  $("stop-call").hidden = !running;
+  $("stop-call").disabled = callPending || !connected;
+  $("virtual-state").textContent = t(
+    v.starting ? "Starting" : running ? "In call" : ready ? "Ready" : "Waiting",
+  );
+  $("virtual-duration").textContent = running
+    ? t("{seconds} s left · {count} SFU events", {
+        seconds: Math.max(0, Math.ceil((v.until - state.now) / 1000)),
+        count: count(v.sfuRows),
+      })
+    : t("10 min maximum");
+  const control = state.agent.control;
+  $("control-time").hidden = !connected || !state.agent.online || !control;
+  $("control-time").classList.toggle("bad", !!slowControl(control));
+  $("control-time").textContent = t("Gateway request · {time}", {
+    time: controlTime(control),
+  });
+  $("virtual-hint").textContent = t(
+    running
+      ? "Select a test link below, preview a condition, then apply it. Ending the call does not stop an active network test."
+      : !state.policyReady
+        ? "Publish the current virtual design in Devices & topology before starting a call."
+        : "Two isolated software endpoints send synthetic Opus audio through the lab SFU. No microphones or Wi-Fi radios are used.",
+  );
+  $("virtual-peers").innerHTML = v.peers
+    .map((p) => {
+      const online = connected && p.online,
+        active = running && p.call === v.call;
+      const label = !online
+        ? "Offline"
+        : !p.fresh
+          ? "Heartbeat delayed"
+          : !running
+            ? "Ready"
+            : !active || !p.joined
+              ? "Connecting"
+              : !p.received
+                ? "Waiting for media"
+                : p.gapMs >= 500
+                  ? "Media gap"
+                  : "Receiving";
+      const metrics = [
+        ["RTP received", count(p.received)],
+        ["Last packet", p.received ? p.gapMs + " ms" : "—"],
+        ["Call max gap", p.received ? p.longestMs + " ms" : "—"],
+        ["Reconnects", count(p.reconnects)],
+      ];
+      return `<article><div class="row"><strong>${t("Virtual phone {id}", { id: esc(p.id.toUpperCase()) })}</strong>${badge(t(label), ["Offline", "Media gap", "Heartbeat delayed"].includes(label) ? "bad" : online && (!running || label === "Receiving") ? "ok" : "")}</div>
+    <dl>${metrics.map(([k, val]) => `<div><dt>${t(k)}</dt><dd>${active && online ? val : "—"}</dd></div>`).join("")}</dl></article>`;
+    })
+    .join("");
+}
+async function changeCall(start) {
+  if (callPending || !state?.virtual) return;
+  callPending = true;
+  callView();
+  try {
+    await physical(
+      "call",
+      start ? { start: true } : { start: false, id: state.virtual.call },
+    );
+  } finally {
+    callPending = false;
+    await refresh();
+  }
+}
 function view() {
   if (!state) return;
+  callView();
   renderTopology();
   renderMetrics();
   active();
@@ -861,11 +1099,14 @@ async function refresh() {
   view();
 }
 function language() {
-  const editor = new URL("./", location.href);
+  $("physical-title").hidden = virtualPage;
+  $("virtual-title").hidden = !virtualPage;
+  if (virtualPage) document.title = t("PVE virtual network") + " · LiveKit";
+  const editor = new URL(virtualPage ? "../" : "./", location.href);
   if (new URLSearchParams(location.search).has("lang"))
     editor.searchParams.set("lang", locale());
   $("editor").href = editor;
-  const devices = new URL("devices.html", editor);
+  const devices = new URL("devices.html", location.href);
   devices.search = editor.search;
   $("devices").href = devices;
   if (state) registered();
@@ -957,6 +1198,8 @@ async function initialize() {
   $("approve").onchange = permissions;
   $("confirm-live").onclick = handle(() => start(true), "confirm-error");
   $("stop").onclick = handle(stop);
+  $("start-call").onclick = handle(() => changeCall(true));
+  $("stop-call").onclick = handle(() => changeCall(false));
   $("runs").onclick = handle(openReport);
   $("export-report").onclick = () =>
     download("physical-" + report.id + ".json", report);

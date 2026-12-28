@@ -51,6 +51,9 @@ func (c *Controller) readDesigns() error {
 }
 
 func (c *Controller) saveTopology(t Topology) (Topology, error) {
+	if c.callBusy() {
+		return Topology{}, errors.New("cannot change topology during a call")
+	}
 	if c.closed || c.active != nil || c.deployments.Pending != nil {
 		return Topology{}, errors.New("cannot change topology during a run or deployment")
 	}

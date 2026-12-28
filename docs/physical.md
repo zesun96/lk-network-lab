@@ -2,6 +2,8 @@
 
 [中文接入手册](physical.zh-CN.md) · [Wiring diagrams](physical-wiring.html) · [Lab guide](guide.md)
 
+For two synthetic phones on a dedicated KVM guest, see the [PVE virtual network](pve.md). Its devices, gateway identity and reports are separate. If the virtual gateway already uses TCP 19447, reserve a different free port such as 19457 for the physical gateway. Update the physical pairing command and its firewall rules together.
+
 ## Devices and topology
 
 Open **Devices & topology** from the scenario editor. Start with a wiring template or an empty inventory. Add a phone with its current private IPv4 address, connect it to AP A, then edit the AP's connection to the switch. Assign port `a` and VLAN 110. Choose **Registered clients** and a 60-second limit. Keep B in **Monitor only** for comparison. Save the design and select the phone to open **Traffic control**. You can do all of this before buying equipment.
@@ -15,6 +17,8 @@ The designer supports 512 devices, one gateway and eight controlled segments. Ea
 ## Rehearsal
 
 Open **Physical network** from the scenario editor. Select a path and preview **Burst loss and recovery**. **Start rehearsal** runs the timeline and saves a report without touching network traffic. **Preview on hardware** transfers an unsaved editor draft. You can also import a scenario or an Observer `lk-trace-v1` JSON file.
+
+Current gateways report `burstModel: "gemodel"` when a burst profile is applied. They use [NetEm Gilbert–Elliott loss](https://www.man7.org/linux/man-pages/man8/netem.8.html) with a target mean burst length. At very high loss rates the shortest achievable mean is one lost run per good packet. Compare measured drops over multiple runs. The browser relay also supports fixed-length bursts.
 
 ## Dedicated gateway
 

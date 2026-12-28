@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyAssets, gatewayFiles } from "./physical-assets.mjs";
+import { copyAssets, gatewayFiles, pveDocs } from "./physical-assets.mjs";
 
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
 const architectures = process.argv.slice(2);
@@ -20,6 +20,7 @@ if (architectures.some((a) => a !== "amd64" && a !== "arm64"))
 
 const files = [
   ...gatewayFiles,
+  ...pveDocs,
   "docs/physical.md",
   "docs/devices.zh-CN.md",
   "docs/images/devices.png",

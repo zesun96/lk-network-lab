@@ -138,7 +138,7 @@ func (c *Controller) workspace(now time.Time, proposal *Design) (Workspace, erro
 	}
 	w.Current = proposal == nil && w.Agent.Online && !w.FromLegacy && w.Managed && c.policyReady()
 	if proposal == nil && w.Agent.Online && w.Managed && !w.FromLegacy && !w.Current &&
-		w.Agent.Enabled && !w.Busy && w.Pending == nil && len(w.Problems) == 0 {
+		w.Agent.Enabled && !w.Busy && !c.callBusy() && w.Pending == nil && len(w.Problems) == 0 {
 		w.Fingerprint = digest([]any{c.session, c.management.fingerprint(), w.Policy})
 	}
 	return w, nil

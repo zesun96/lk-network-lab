@@ -17,6 +17,7 @@ import (
 
 	"lk-network-lab/internal/physmetrics"
 	"lk-network-lab/internal/physnet"
+	"lk-network-lab/internal/virtual"
 )
 
 // TrafficPoint contains no station detail. The controller keeps one minute
@@ -27,18 +28,20 @@ type TrafficPoint struct {
 }
 
 type Status struct {
-	Managed     bool           `json:"managed"`
-	PolicyReady bool           `json:"policyReady"`
-	Publishing  bool           `json:"publishing"`
-	Recent      []TrafficPoint `json:"recent,omitempty"`
-	Now         int64          `json:"now"`
-	Topology    Topology       `json:"topology"`
-	Agent       Agent          `json:"agent"`
-	Active      *Run           `json:"active"`
-	History     []Run          `json:"history"`
+	Virtual     *virtual.Status `json:"virtual,omitempty"`
+	Managed     bool            `json:"managed"`
+	PolicyReady bool            `json:"policyReady"`
+	Publishing  bool            `json:"publishing"`
+	Recent      []TrafficPoint  `json:"recent,omitempty"`
+	Now         int64           `json:"now"`
+	Topology    Topology        `json:"topology"`
+	Agent       Agent           `json:"agent"`
+	Active      *Run            `json:"active"`
+	History     []Run           `json:"history"`
 }
 
 type Controller struct {
+	bench       *bench
 	mu          sync.Mutex
 	dir         string
 	topology    Topology
@@ -162,6 +165,7 @@ func (c *Controller) Close() {
 		return
 	}
 	c.closed = true
+	c.stopCall()
 	close(c.done)
 	if c.deployments.Pending != nil {
 		_ = c.endDeployment(time.Now(), "unknown", "controller stopped before acknowledgement")
@@ -177,6 +181,7 @@ func (c *Controller) Status() Status {
 	c.advance(now)
 	s := Status{Now: now.UnixMilli(), Topology: c.topology, Agent: c.agent, History: slices.Clone(c.history)}
 	s.Agent.Online = now.Sub(c.last) < Lease
+	s.Virtual = c.callStatus(now)
 	s.Managed = c.management != nil
 	s.Publishing = c.deployments.Pending != nil
 	s.PolicyReady = s.Agent.Online && c.policyReady()
@@ -257,7 +262,25 @@ func (c *Controller) startReport(r *Report, now time.Time) (Run, error) {
 	r.ID = hex.EncodeToString(id[:])
 	r.State = "pending"
 	if r.Live {
+		if c.bench != nil && r.Move == nil {
+			if !c.mediaReady(now) {
+				return Run{}, errors.New("start a virtual call and wait for both phones to receive audio")
+			}
+			if c.bench.status.Until-now.UnixMilli() < int64(r.Duration)+2000 {
+				return Run{}, errors.New("start a new call to cover the full test duration")
+			}
+			if r.Target != "a" && r.Target != "b" || r.Client != "" && r.Client != map[string]string{"a": "10.61.10.20", "b": "10.61.20.20"}[r.Target] {
+				return Run{}, errors.New("choose the virtual phone on the selected test link")
+			}
+		}
+		r.ControlStart = c.agent.Control
 		r.Policy = c.management.fingerprint()
+		if c.bench != nil && c.bench.node != nil {
+			r.VirtualStart = c.callStatus(now)
+			if r.JoinID == "" {
+				r.JoinID = "pve-" + r.VirtualStart.Call
+			}
+		}
 	}
 	if !r.Live {
 		r.State = "running"
@@ -278,6 +301,10 @@ func (c *Controller) Stop(id string) error {
 	if c.active == nil || c.active.ID != id {
 		return errors.New("run is no longer active")
 	}
+	if c.active.State == "recovering" {
+		c.finish("completed", "", time.Now())
+		return nil
+	}
 	if c.active.Finished != 0 {
 		return errors.New("report storage failure")
 	}
@@ -297,6 +324,8 @@ func (c *Controller) finish(state, msg string, now time.Time) {
 		r.State = state
 		r.Error = msg
 		r.Finished = now.UnixMilli()
+		c.recordRecovery(r, now)
+		c.attachMedia(r)
 	}
 	if persist(c.reportFile(r.ID), r) != nil {
 		r.State = "failed"
@@ -308,6 +337,7 @@ func (c *Controller) finish(state, msg string, now time.Time) {
 	c.active = nil
 }
 func (c *Controller) advance(now time.Time) {
+	c.expireCall(now)
 	if c.deployments.Pending != nil && !now.Before(c.dispatch.until) {
 		_ = c.endDeployment(now, "unknown", "no gateway acknowledgement before timeout")
 	}
@@ -317,6 +347,12 @@ func (c *Controller) advance(now time.Time) {
 	}
 	if r.Finished != 0 {
 		c.finish(r.State, r.Error, now)
+		return
+	}
+	if r.State == "recovering" {
+		if c.mediaReturned(r, now) || now.UnixMilli()-r.Recovery.RemovedAt >= recoveryWindow(r).Milliseconds() {
+			c.finish("completed", "", now)
+		}
 		return
 	}
 	elapsed := int(now.Sub(c.begin).Milliseconds())
@@ -342,6 +378,8 @@ func (c *Controller) advance(now time.Time) {
 
 // Hello is sent only on the dedicated mutually authenticated listener.
 type Hello struct {
+	BurstModel string                `json:"-"`
+	Control    *ControlTiming        `json:"-"`
 	Management *Management           `json:"management,omitempty"`
 	Session    string                `json:"session"`
 	Enabled    bool                  `json:"enabled"`
@@ -412,6 +450,9 @@ func (c *Controller) Sync(h Hello) (Directive, error) {
 	if c.session != "" && c.session != h.Session && now.Sub(c.last) < Lease {
 		return d, errors.New("another gateway controls this enrollment")
 	}
+	if c.session != h.Session {
+		c.stopCall()
+	}
 	if c.session != h.Session && c.active != nil && c.active.Live {
 		c.finish("expired", "gateway restarted", now)
 	}
@@ -426,7 +467,10 @@ func (c *Controller) Sync(h Hello) (Directive, error) {
 	if h.Readings == nil {
 		h.Readings = []physmetrics.Reading{}
 	}
-	c.agent = Agent{true, h.Enabled, true, now.UnixMilli(), h.Ports, h.Readings}
+	c.agent = Agent{
+		Configured: true, Enabled: h.Enabled, Online: true, LastSeen: now.UnixMilli(),
+		Ports: h.Ports, Readings: h.Readings, Control: h.Control, BurstModel: h.BurstModel,
+	}
 	c.management = h.Management
 	if c.deployments.Pending != nil && now.Before(c.dispatch.until) {
 		if err := c.configure(now, h, &d); err != nil {
@@ -442,16 +486,26 @@ func (c *Controller) Sync(h Hello) (Directive, error) {
 		d.Ack = h.RunID
 	}
 	r := c.active
-	if r == nil || !r.Live || r.Finished != 0 {
+	if r == nil || !r.Live || r.Finished != 0 || r.State == "recovering" {
 		return d, nil
 	}
 	if h.RunID == "" {
 		if c.sent {
 			c.finish("failed", "gateway did not accept the command", now)
 		} else if h.Enabled {
+			if r.VirtualStart != nil && r.Move == nil && (!c.mediaReady(now) || c.bench.status.Call != r.VirtualStart.Call || c.bench.status.Until-now.UnixMilli() < int64(r.Duration)) {
+				c.finish("failed", "virtual media became unavailable before dispatch", now)
+				return d, nil
+			}
 			if port, ok := findPort(h.Ports, r.Target); !ok || !port.Up || port.Subnet != r.Subnet || r.Policy != c.management.fingerprint() || c.authorization(r.Target, r.Client, r.Duration) != nil {
 				c.finish("failed", "gateway configuration or ports changed", now)
 				return d, nil
+			}
+			for _, step := range r.Steps {
+				if step.Up.Burst > 1 || step.Down.Burst > 1 {
+					r.BurstModel = h.BurstModel
+					break
+				}
 			}
 			d.Start = &Work{Move: r.Move, Policy: r.Policy, ID: r.ID, Target: r.Target, Client: r.Client, Duration: r.Duration, Steps: r.Steps}
 			d.LeaseID = r.ID
@@ -475,7 +529,7 @@ func (c *Controller) Sync(h Hello) (Directive, error) {
 	r.Progress = h.Progress
 	r.Confirmed = h.Confirmed
 	if len(r.Samples) < 330 {
-		s := Sample{At: now.UnixMilli(), Progress: h.Progress}
+		s := Sample{At: now.UnixMilli(), Progress: h.Progress, Virtual: c.callStatus(now), Control: h.Control}
 		for i, p := range h.Ports {
 			if p.ID == r.Target {
 				s.Port = &h.Ports[i]
@@ -489,6 +543,13 @@ func (c *Controller) Sync(h Hello) (Directive, error) {
 		r.Samples = append(r.Samples, s)
 	}
 	if end {
+		// Acknowledge cleanup now. Never renew the network lease to wait
+		// for a later RTP sample from a phone that just came back online.
+		if h.State == "completed" && r.VirtualStart != nil && c.bench != nil && c.bench.status.Call == r.VirtualStart.Call {
+			r.State = "recovering"
+			r.Recovery = &MediaRecovery{RemovedAt: now.UnixMilli()}
+			return d, nil
+		}
 		c.finish(h.State, h.Error, now)
 		return d, nil
 	}

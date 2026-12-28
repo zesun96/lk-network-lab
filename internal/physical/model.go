@@ -16,7 +16,9 @@ import (
 
 	"lk-network-lab/internal/physmetrics"
 	"lk-network-lab/internal/physnet"
+	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/scenario"
+	"lk-network-lab/internal/virtual"
 )
 
 const (
@@ -122,7 +124,17 @@ type Port struct {
 	RxBps  uint64 `json:"rxBps"`
 	TxBps  uint64 `json:"txBps"`
 }
+
+// ControlTiming describes the preceding gateway HTTP request, outside
+// the media filters. A failed request has a duration but no valid RTT.
+type ControlTiming struct {
+	Elapsed  uint32 `json:"elapsedMs"`
+	Failures uint32 `json:"failures"`
+}
+
 type Agent struct {
+	BurstModel string                `json:"burstModel,omitempty"`
+	Control    *ControlTiming        `json:"control,omitempty"`
 	Configured bool                  `json:"configured"`
 	Enabled    bool                  `json:"enabled"`
 	Online     bool                  `json:"online"`
@@ -163,19 +175,26 @@ type Run struct {
 	Finished    int64  `json:"finished,omitempty"`
 }
 type Sample struct {
-	At int64 `json:"at"`
+	Control *ControlTiming  `json:"control,omitempty"`
+	Virtual *virtual.Status `json:"virtual,omitempty"`
+	At      int64           `json:"at"`
 	Progress
 	Port     *Port                 `json:"port,omitempty"`
 	Readings []physmetrics.Reading `json:"readings,omitempty"`
 }
 type Report struct {
 	Run
-	Topology  Topology      `json:"topology"`
-	Plan      scenario.Plan `json:"plan"`
-	Steps     []Step        `json:"steps"`
-	Warnings  []string      `json:"warnings"`
-	Confirmed []int         `json:"confirmedMs"`
-	Samples   []Sample      `json:"samples"`
+	BurstModel   string          `json:"burstModel,omitempty"`
+	ControlStart *ControlTiming  `json:"controlStart,omitempty"`
+	Recovery     *MediaRecovery  `json:"recovery,omitempty"`
+	VirtualStart *virtual.Status `json:"virtualStart,omitempty"`
+	SFURows      []result.Row    `json:"sfuRows,omitempty"`
+	Topology     Topology        `json:"topology"`
+	Plan         scenario.Plan   `json:"plan"`
+	Steps        []Step          `json:"steps"`
+	Warnings     []string        `json:"warnings"`
+	Confirmed    []int           `json:"confirmedMs"`
+	Samples      []Sample        `json:"samples"`
 }
 
 func validClient(client string) bool {

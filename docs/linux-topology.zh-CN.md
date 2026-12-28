@@ -35,7 +35,7 @@ control  ── NAT 或路由 ── independent ──────────�
 
 | 场景 | Linux 行为 |
 | --- | --- |
-| 延迟、抖动、随机丢包、乱序、复制 | [NetEm](https://man7.org/linux/man-pages/man8/tc-netem.8.html) 使用受控子队列和种子。乱序没给延迟时采用 30 ms。固定长度突发仅在显式允许时换成相关损失，报告保留告警 |
+| 延迟、抖动、随机丢包、乱序、复制 | [NetEm](https://man7.org/linux/man-pages/man8/tc-netem.8.html) 使用受控子队列和种子。乱序没给延迟时采用 30 ms。固定长度突发仅在显式允许时用 Gilbert–Elliott 模型近似，报告保留告警。连丢包数为期望均值，短样本可能偏离目标 |
 | 限速、排队 | 单用户 [TBF](https://man7.org/linux/man-pages/man8/tc-tbf.8.html)，共享 [HTB](https://man7.org/linux/man-pages/man8/tc-htb.8.html) 总额。队列默认 250 ms，结合目标速率、延迟和抖动换算包数。更新队列会影响已排队的旧包。内核计时、突发额度与 MTU 都会带来差异 |
 | 媒体、信令与双向隔离 | [nftables](https://netfilter.org/projects/nftables/manpage.html) 分别匹配媒体 UDP 27882、ICE/TCP 27881、校准 UDP 27883 和信令 TCP 27880。静默丢弃信令和主动断开 WebSocket 的重连时机可能不同 |
 | NAT 与重绑 | 切换前保存旧映射计数，只关闭本端网关的上游接口，重建受限 MASQUERADE 映射，分配无重叠的 48 端口区间，原地重绑也轮换区间。最后一跳按源地址、端口范围和传输类型独立计数。单看规则变化不能证明切换 |

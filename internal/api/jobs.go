@@ -39,6 +39,7 @@ type Job struct {
 type execute func(context.Context, runner.Build, scenario.Plan, runner.Notify) (*result.Run, error)
 type Jobs struct {
 	physical   *physical.Controller
+	virtual    *physical.Controller
 	mu         sync.Mutex
 	job        Job
 	activePlan *scenario.Plan

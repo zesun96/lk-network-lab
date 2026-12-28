@@ -1,6 +1,6 @@
 # LiveKit Network Lab
 
-[Home](../README.md) · [Physical Wi-Fi lab](physical.md) · [简体中文](guide.zh-CN.md) · [Network design (Chinese)](architecture.zh-CN.md) · [Multi-room validation (Chinese)](capacity-check.zh-CN.md)
+[Home](../README.md) · [PVE virtual network](pve.md) · [Physical Wi-Fi lab](physical.md) · [简体中文](guide.zh-CN.md) · [Network design (Chinese)](architecture.zh-CN.md) · [Multi-room validation (Chinese)](capacity-check.zh-CN.md)
 
 Use the [QA portal](qa.md) for real testers, larger rooms, background publishers and Linux kernel experiments. This guide covers the standalone browser runner.
 

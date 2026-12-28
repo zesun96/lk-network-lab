@@ -1,0 +1,34 @@
+# Dedicated KVM guest only. Rendered with validated addresses and ports.
+table inet lk_virtual {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iifname "lo" accept
+        iifname "ens3" ip saddr 10.0.2.2 ip daddr 10.0.2.15 tcp dport 22 accept
+        iifname "ens3" ip saddr $server tcp sport $control ct state established accept
+    }
+    chain output {
+        type filter hook output priority filter; policy drop;
+        oifname "lo" accept
+        oifname "ens3" ip daddr 10.0.2.2 tcp sport 22 accept
+        oifname "ens3" ip daddr $server tcp dport $control counter accept
+    }
+    chain from_phone {
+        ip daddr $server tcp dport $control counter accept
+        ip daddr $server udp dport $media counter accept
+    }
+    chain to_phone {
+        ip saddr $server tcp sport $control ct state established counter accept
+        ip saddr $server udp sport $media ct state established counter accept
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        iifname "qa110" oifname "ens3" ip saddr 10.61.10.20 jump from_phone
+        iifname "qa120" oifname "ens3" ip saddr 10.61.20.20 jump from_phone
+        iifname "ens3" oifname "qa110" ip daddr 10.61.10.20 jump to_phone
+        iifname "ens3" oifname "qa120" ip daddr 10.61.20.20 jump to_phone
+    }
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        oifname "ens3" ip saddr { 10.61.10.20, 10.61.20.20 } ip daddr $server masquerade
+    }
+}

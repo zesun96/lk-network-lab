@@ -1,6 +1,83 @@
 import { createTranslator } from "./language.js";
 
 const chinese = {
+  "Gateway request": "网关请求耗时",
+  "Gateway request · {time}": "网关请求 · {time}",
+  "Control at start": "开始时的网关请求耗时",
+  "Peak control time": "网关请求耗时峰值",
+  "Max consecutive failures": "网关连续请求失败最多次数",
+  "{count} consecutive failures": "连续失败 {count} 次",
+  "Gateway requests took at least 250 ms or failed. This path bypasses media shaping. Check the underlying network and controller load.":
+    "网关请求耗时达到 250 毫秒或出现失败。这条控制链路不经过媒体限流规则，请检查宿主网络和控制器负载。",
+  "Missed polls": "控制请求失败次数",
+  "Heartbeat delayed": "心跳延迟",
+  "virtual media became unavailable before dispatch":
+    "下发前媒体状态已变化，本次没有注入网络条件",
+  "start a virtual call and wait for both phones to receive audio":
+    "请先开始虚拟通话，等待两个终端都收到音频",
+  "start a new call to cover the full test duration":
+    "通话剩余时间不足，请重新开始通话后再执行测试",
+  "choose the virtual phone on the selected test link":
+    "请选择当前测试链路上的虚拟终端",
+  // Device inventory and network configuration.
+  "PVE virtual network": "PVE 虚拟网络",
+  "PVE virtual network ↗": "PVE 虚拟网络 ↗",
+  "Preview on PVE ↗": "在 PVE 上预览 ↗",
+  "Two-way Opus call": "双向 Opus 通话",
+  "Start call": "开始通话",
+  "End call": "结束通话",
+  Starting: "启动中",
+  "In call": "通话中",
+  Ready: "就绪",
+  Waiting: "等待中",
+  "{seconds} s left · {count} SFU events":
+    "剩余 {seconds} 秒 · {count} 条 SFU 记录",
+  "10 min maximum": "最长 10 分钟",
+  "Select a test link below, preview a condition, then apply it. Ending the call does not stop an active network test.":
+    "在下方选择测试链路，预览并应用网络条件。结束通话不会停止正在运行的网络测试。",
+  "Publish the current virtual design in Devices & topology before starting a call.":
+    "请先在「设备与拓扑」中下发当前虚拟网络配置，再开始通话。",
+  "Two isolated software endpoints send synthetic Opus audio through the lab SFU. No microphones or Wi-Fi radios are used.":
+    "两个隔离的虚拟终端通过实验室 SFU 互发合成 Opus 音频，不使用麦克风或真实 Wi-Fi。",
+  "Waiting for media": "等待媒体",
+  "Media gap": "媒体中断",
+  Receiving: "收包中",
+  "RTP received": "收到 RTP 包",
+  "Last packet": "距上次收包",
+  "Call max gap": "通话最大间隔",
+  Reconnects: "重连次数",
+  "Virtual phone {id}": "虚拟终端 {id}",
+  "Virtual call · RTP samples": "虚拟通话 · RTP 采样",
+  "Cumulative counters for call {id}": "本次通话累计值 · {id}",
+  "Time A": "采样 A",
+  "Time B": "采样 B",
+  "Last seen": "最近上报",
+  Sample: "采样",
+  "Packet age A": "A 距上次收包",
+  "Packet age B": "B 距上次收包",
+  "RTP received in window": "窗口内收到 RTP 包",
+  "Reconnects in window": "窗口内重连次数",
+  "Virtual call": "虚拟通话",
+  "Both phones receiving after cleanup": "清理规则后两端均已收包",
+  "Media recovery not confirmed": "未确认媒体恢复",
+  "No post-test media check recorded": "未记录测试后的媒体恢复检查",
+  "Checking media recovery": "正在确认媒体恢复",
+  "Checked {time} after gateway cleanup": "网关清理后 {time} 完成检查",
+  "Opus audio": "Opus 音频",
+  "RTX (B)": "重传字节",
+  "RTT (ms)": "RTT 毫秒",
+  "SFU events": "SFU 记录",
+  Participant: "参与者",
+  Event: "事件",
+  Lost: "丢包",
+  "a virtual call needs two online peers, an idle gateway and a deployed policy":
+    "请确认两端在线、网关空闲且策略已下发",
+  "virtual call changed; refresh and try again": "通话已改变，请刷新后重试",
+  "virtual gateway changed during startup": "启动过程中网关发生变化",
+  "virtual SFU did not start in time": "虚拟 SFU 启动超时",
+  "cannot launch virtual SFU": "无法启动虚拟 SFU",
+  "virtual calls are disabled": "虚拟通话已禁用",
+  "cannot change topology during a call": "请先结束虚拟通话再修改拓扑",
   // Device inventory and network configuration.
   "Gateway ports and allowed VLAN changes": "网关端口与可切换的 VLAN",
   "Port IDs and VLANs come from the gateway. Access port labels come from its local configuration. Check the physical wiring separately.":
@@ -413,6 +490,8 @@ const chinese = {
   "Signaling, route changes and SDK actions are excluded":
     "不执行信令更改、路由切换和 SDK 操作",
   "The other direction stays unshaped": "另一个方向不受控",
+  "Gilbert–Elliott burst loss · lengths are averages":
+    "Gilbert–Elliott 突发丢包 · 连丢包数为平均值",
   "Burst loss is approximated by the kernel": "内核会近似模拟突发丢包",
   "Only direct QA media is affected": "只影响 QA 直连媒体",
   "provide a gateway and 1 to 8 links": "请填写网关名称并添加 1 到 8 条链路。",

@@ -1,0 +1,27 @@
+[Unit]
+Description=LiveKit virtual phone %i
+Requires=lk-pve-network.service
+After=lk-pve-network.service
+PartOf=lk-pve-network.service
+
+[Service]
+User=lk-peer-%i
+Group=lk-peer-%i
+NetworkNamespacePath=/run/netns/lk-%i
+EnvironmentFile=/etc/lk-pve/controller.env
+ExecStart=/usr/local/bin/lab-peer -dir /etc/lk-pve/peer-%i -id %i -controller ${LK_PVE_CONTROLLER}
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=12s
+UMask=0077
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

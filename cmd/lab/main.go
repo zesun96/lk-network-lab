@@ -294,6 +294,7 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	b := buildFlags(f)
 	addr := f.String("addr", "127.0.0.1:18791", "Loopback HTTP address")
 	enrollment := f.String("gateway-dir", os.Getenv("LK_LAB_GATEWAY_DIR"), "Optional private controller enrollment directory for the physical gateway")
+	pve := f.String("pve-gateway-dir", os.Getenv("LK_LAB_PVE_DIR"), "Optional separate PVE controller identity")
 	public := f.String("public-host", "", "Exact Host forwarded by the trusted observer")
 	dir := f.String("state", "state/runs", "Directory for run reports and the scenarios subdirectory")
 	server := f.String("candidate-sfu", "", "Optional alternate server executable")
@@ -349,6 +350,19 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 		defer closeGateway()
 	}
 	jobs := api.New(history, scenarios, builds).WithPhysical(ctrl)
+	if *pve != "" {
+		vc, e := physical.OpenPVE(filepath.Join(*dir, "pve"), *pve, runner.VirtualSFU(b.SFU))
+		if e != nil {
+			return e
+		}
+		defer vc.Close()
+		stopVirtual, e := vc.Listen(ctx, *pve)
+		if e != nil {
+			return e
+		}
+		defer stopVirtual()
+		jobs.WithVirtual(vc)
+	}
 	defer jobs.Close()
 	srv := &http.Server{Addr: *addr, Handler: jobs.Handler(*addr, *public), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })

@@ -36,11 +36,19 @@ func execute(ctx context.Context, args []string) error {
 		dir := f.String("out", "state/enrollment", "New directory for the two private enrollment bundles")
 		addr := f.String("controller", "", "Private controller IPv4 address and port")
 		server := f.String("sfu", "", "Private QA SFU IPv4 address")
+		source := f.String("pve-source", "", "Private IPv4 of the PVE uplink (issue two virtual endpoint certificates)")
+		udp := f.Int("pve-udp", 19448, "Dedicated PVE SFU UDP port")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
 		}
 		if f.NArg() != 0 {
 			return errors.New(usage)
+		}
+		if *source != "" {
+			if *server != "" {
+				return errors.New("the PVE SFU runs on the controller host; omit -sfu")
+			}
+			return physical.PairPVE(*dir, *addr, *source, *udp)
 		}
 		return physical.Pair(*dir, *addr, *server)
 	}

@@ -2,6 +2,24 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+export const pveFiles = [
+  ...[
+    "gateway.conf",
+    "guest.nft",
+    "install.sh",
+    "lk-pve-network.service",
+    "lk-pve-peer@.service",
+    "network.py",
+  ].map((f) => "deploy/pve/" + f),
+  "tests/pve_linux.py",
+];
+
+export const pveDocs = [
+  "docs/pve.md",
+  "docs/pve.zh-CN.md",
+  "docs/images/pve-call.png",
+];
+
 export const gatewayFiles = [
   "deploy/physical/controller.conf",
   ...[

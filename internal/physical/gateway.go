@@ -103,6 +103,12 @@ func (g *Gateway) sync(ctx context.Context, h Hello) (Directive, error) {
 		return d, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Lab-Burst-Model", "gemodel")
+	// Optional headers preserve compatibility with strict v1 JSON decoders.
+	if h.Control != nil {
+		req.Header.Set("X-Lab-Sync-Ms", strconv.FormatUint(uint64(h.Control.Elapsed), 10))
+		req.Header.Set("X-Lab-Sync-Failures", strconv.FormatUint(uint64(h.Control.Failures), 10))
+	}
 	res, err := g.client.Do(req)
 	if err != nil {
 		return d, err
@@ -223,6 +229,7 @@ func (g *Gateway) poll(ctx context.Context) error {
 	}()
 	var prev time.Time
 	var offline bool
+	var failures uint32
 	for ctx.Err() == nil {
 		now := time.Now()
 		h.Ports = g.inventory(h.Ports, now.Sub(prev))
@@ -245,7 +252,14 @@ func (g *Gateway) poll(ctx context.Context) error {
 				return errors.Join(errors.New(recoveryFailed), recovery)
 			}
 		}
+		started := time.Now()
 		d, err := g.sync(ctx, h)
+		if err != nil {
+			failures++
+		} else {
+			failures = 0
+		}
+		h.Control = &ControlTiming{Elapsed: uint32(time.Since(started).Milliseconds()), Failures: failures}
 		if err != nil {
 			if !offline && ctx.Err() == nil {
 				log.Printf("gateway offline: %v", err)

@@ -1,0 +1,16 @@
+[Unit]
+Description=Isolated LiveKit phone networks inside a dedicated KVM guest
+After=systemd-networkd-wait-online.service
+Wants=systemd-networkd-wait-online.service
+Before=lk-lab-gateway.service lk-pve-peer@a.service lk-pve-peer@b.service
+ConditionVirtualization=kvm
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I /opt/lk-pve/network.py up
+ExecStop=/usr/bin/python3 -I /opt/lk-pve/network.py down
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

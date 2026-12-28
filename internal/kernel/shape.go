@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"lk-network-lab/internal/netem"
 	"lk-network-lab/internal/scenario"
 )
 
@@ -57,10 +58,8 @@ func QueuePlan(h Hop, up bool, p scenario.Profile, tcp bool, seed int64, replace
 		}
 	}
 	if p.Loss > 0 {
-		fmt.Fprintf(&b, " loss random %.8f%%", p.Loss)
-		if p.Burst > 1 {
-			fmt.Fprintf(&b, " %.4f%%", 100-100/float64(p.Burst))
-		}
+		b.WriteByte(' ')
+		b.WriteString(strings.Join(netem.Loss(p.Loss, p.Burst), " "))
 	}
 	if p.Duplicate > 0 {
 		fmt.Fprintf(&b, " duplicate %.8f%%", p.Duplicate)

@@ -77,7 +77,7 @@ func TestFilterAndQueueScope(t *testing.T) {
 	}
 	p := scenario.Profile{Delay: 65, Jitter: 12, Loss: 3, Burst: 2, Rate: 400, Queue: 220, Duplicate: 3, Reorder: 4}
 	args := strings.Join(netem("dev0", "change", p), " ")
-	for _, must := range []string{"netem limit 13 delay 65ms 12ms", "loss random 3.00000000% 50.00000000%", "duplicate 3.00000000%", "reorder 4.00000000%", "rate 400kbit"} {
+	for _, must := range []string{"netem limit 13 delay 65ms 12ms", "loss gemodel 1.54639175% 50.00000000% 100% 0%", "duplicate 3.00000000%", "reorder 4.00000000%", "rate 400kbit"} {
 		if !strings.Contains(args, must) {
 			t.Fatal(args)
 		}

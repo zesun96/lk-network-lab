@@ -41,17 +41,35 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 func (j *Jobs) Handler(local, public string) http.Handler {
 	mux := http.NewServeMux()
 	j.scenarioRoutes(mux)
-	j.physicalRoutes(mux)
+	physicalRoutes(mux, j.physical)
 	mux.HandleFunc("GET /ui/language.js", ui.ServeJS)
 	mux.HandleFunc("GET /ui/lab.js", ui.ServeJS)
 	assets, _ := fs.Sub(web, "web")
-	mux.Handle("GET /", http.FileServerFS(assets))
+	files := http.FileServerFS(assets)
+	mux.Handle("GET /", files)
+	if j.virtual != nil {
+		child := http.NewServeMux()
+		virtualRoutes(child, j.virtual)
+		// Share static assets and the scenario library. A PVE route cannot
+		// fall through to the physical controller or mutate the library.
+		for _, path := range []string{"GET /ui/", "GET /api/catalog", "GET /api/scenarios", "GET /api/scenarios/{id}", "POST /api/derive", "POST /api/validate"} {
+			child.Handle(path, mux)
+		}
+		child.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Location", "physical.html")
+			w.WriteHeader(http.StatusFound)
+		})
+		child.Handle("GET /", files)
+		handler := http.StripPrefix("/pve", child)
+		mux.Handle("GET /pve/", handler)
+		mux.Handle("POST /pve/", handler)
+	}
 	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
 		var builds []map[string]string
 		for _, b := range j.builds {
 			builds = append(builds, map[string]string{"name": b.Name, "revision": b.Revision})
 		}
-		send(w, 200, map[string]any{"presets": scenario.Presets(), "builds": builds, "blank": scenario.Base("新场景", 30000)})
+		send(w, 200, map[string]any{"pve": j.virtual != nil, "presets": scenario.Presets(), "builds": builds, "blank": scenario.Base("新场景", 30000)})
 	})
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		job := j.status()

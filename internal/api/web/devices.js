@@ -388,9 +388,12 @@ function render() {
           vlan(v.move.newVlan)
         : v.name);
     $("job-time").textContent =
-      seconds(v.elapsedMs) + " / " + seconds(v.durationMs);
+      v.state === "recovering"
+        ? t("Checking media recovery")
+        : seconds(v.elapsedMs) + " / " + seconds(v.durationMs);
     $("progress").value = Math.min(1, v.elapsedMs / v.durationMs);
-    $("stop").disabled = busy || v.state === "stopping" || !connected;
+    $("stop").disabled =
+      busy || ["stopping", "recovering"].includes(v.state) || !connected;
   }
   $("help").textContent =
     (draft.unmapped.length
@@ -1080,7 +1083,9 @@ function select(id, focus = false) {
   if (focus) diagram.focus(id);
 }
 function language() {
-  $("scenes").href = link("./");
+  const virtual = location.pathname.endsWith("/pve/devices.html");
+  $("virtual-label").hidden = !virtual;
+  $("scenes").href = link(virtual ? "../" : "./");
   $("traffic").href = link("physical.html");
   option("mode", entries(modes));
   option("kind", entries(kinds));

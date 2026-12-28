@@ -10,8 +10,32 @@ import (
 // these browser routes or the Observer reverse proxy.
 func (j *Jobs) WithPhysical(c *physical.Controller) *Jobs { j.physical = c; return j }
 
-func (j *Jobs) physicalRoutes(mux *http.ServeMux) {
-	c := j.physical
+func (j *Jobs) WithVirtual(c *physical.Controller) *Jobs { j.virtual = c; return j }
+
+func virtualRoutes(mux *http.ServeMux, c *physical.Controller) {
+	physicalRoutes(mux, c)
+	mux.HandleFunc("POST /api/physical/call", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Start *bool  `json:"start"`
+			ID    string `json:"id,omitempty"`
+		}
+		if !read(w, r, &q) {
+			return
+		}
+		if q.Start == nil {
+			fail(w, 400, "specify start or stop")
+			return
+		}
+		s, err := c.SetCall(*q.Start, q.ID)
+		if err != nil {
+			fail(w, 409, err.Error())
+			return
+		}
+		send(w, 200, s)
+	})
+}
+
+func physicalRoutes(mux *http.ServeMux, c *physical.Controller) {
 	if c == nil {
 		return
 	}

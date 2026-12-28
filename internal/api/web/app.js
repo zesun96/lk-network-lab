@@ -301,6 +301,7 @@ function showInferenceChoice() {
 function changeLanguage() {
   $("physical").href = physicalURL();
   $("devices").href = physicalURL("devices.html");
+  $("pve").href = physicalURL("pve/physical.html");
   if (!catalog || !plan) return;
   const preset = $("presets").querySelector(".active")?.dataset.preset;
   const at = Number($("seek").value);
@@ -337,14 +338,14 @@ function physicalURL(page = "physical.html") {
   return url;
 }
 
-function previewHardware(plan) {
+function previewHardware(plan, page = "physical.html") {
   const tab = window.open("about:blank", "_blank");
   if (!tab) throw Error(tr("Allow pop-ups to open the hardware preview."));
   try {
     tab.opener = null;
     // The new tab owns the handoff, so the editor can keep an unsaved draft.
     tab.sessionStorage.setItem("lk-physical-plan", JSON.stringify(plan));
-    const url = physicalURL();
+    const url = physicalURL(page);
     url.hash = "draft";
     tab.location.replace(url);
   } catch (error) {
@@ -360,6 +361,8 @@ $("devices").href = physicalURL("devices.html");
 async function init() {
   $("return").hidden = !location.pathname.startsWith("/lab/");
   catalog = await api("catalog");
+  $("pve").hidden = $("send-pve").hidden = !catalog.pve;
+  $("pve").href = physicalURL("pve/physical.html");
   $("builds").textContent = catalog.builds
     .map((b) => b.name + " · " + b.revision)
     .join(" / ");
@@ -442,6 +445,9 @@ document.addEventListener(
       return;
     }
     switch (b.id) {
+      case "send-pve":
+        previewHardware(plan, "pve/physical.html");
+        break;
       case "send-physical":
         previewHardware(plan);
         break;

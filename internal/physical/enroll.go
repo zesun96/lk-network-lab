@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"lk-network-lab/internal/physmetrics"
@@ -25,7 +26,9 @@ import (
 )
 
 type ControllerConfig struct {
-	Listen string `json:"listen"`
+	Listen   string `json:"listen"`
+	Source   string `json:"source,omitempty"`
+	MediaUDP int    `json:"mediaUdp,omitempty"`
 }
 type GatewayConfig struct {
 	Managed    bool               `json:"managed,omitempty"`
@@ -46,6 +49,40 @@ func privateAddress(addr string) (netip.AddrPort, error) {
 // Pair creates an offline trust root per installation. Only the two leaf
 // identities and the public root are written to disk.
 func Pair(dir, addr, server string) error {
+	return pair(dir, ControllerConfig{Listen: addr}, server)
+}
+
+// PairPVE gives each disposable endpoint its own TLS identity. A client
+// certificate for one peer cannot act as the gateway or the other peer.
+func PairPVE(dir, addr, source string, udp int) error {
+	cfg := ControllerConfig{Listen: addr, Source: source, MediaUDP: udp}
+	if !cfg.validPVE() {
+		return errors.New("provide the private lab address, PVE source IPv4 and a dedicated UDP port")
+	}
+	a, _ := privateAddress(addr)
+	return pair(dir, cfg, a.Addr().String())
+}
+
+func (cfg ControllerConfig) validPVE() bool {
+	a, e := privateAddress(cfg.Listen)
+	if e != nil || !a.Addr().IsPrivate() || !validSource(cfg.Source) || a.Addr().String() == cfg.Source {
+		return false
+	}
+	for _, n := range []int{int(a.Port()), cfg.MediaUDP} {
+		if n < 1024 || n > 65535 || n == 8790 || n == 9443 || n == 9543 {
+			return false
+		}
+	}
+	return int(a.Port()) != cfg.MediaUDP
+}
+
+func validSource(s string) bool {
+	ip, err := netip.ParseAddr(s)
+	return err == nil && ip.Is4() && ip.IsPrivate()
+}
+
+func pair(dir string, cfg ControllerConfig, server string) error {
+	addr := cfg.Listen
 	a, err := privateAddress(addr)
 	if err != nil {
 		return err
@@ -75,7 +112,11 @@ func Pair(dir, addr, server string) error {
 	if err != nil {
 		return err
 	}
-	for i, name := range []string{"controller", "gateway"} {
+	identities := []string{"controller", "gateway"}
+	if cfg.Source != "" {
+		identities = append(identities, "peer-a", "peer-b")
+	}
+	for i, name := range identities {
 		path := filepath.Join(dir, name)
 		if err = os.Mkdir(path, 0700); err != nil {
 			return err
@@ -105,7 +146,7 @@ func Pair(dir, addr, server string) error {
 			}
 		}
 	}
-	if err = persist(filepath.Join(dir, "controller", "controller.json"), ControllerConfig{addr}); err != nil {
+	if err = persist(filepath.Join(dir, "controller", "controller.json"), cfg); err != nil {
 		return err
 	}
 	var salt [32]byte
@@ -113,6 +154,16 @@ func Pair(dir, addr, server string) error {
 	gw := GatewayConfig{Controller: "https://" + addr, Network: physnet.Config{Server: server, UDP: 17882, TCP: 17881, Ports: []physnet.Port{
 		{ID: "a", Interface: "qa110", Subnet: "10.61.10.0/24"}, {ID: "b", Interface: "qa120", Subnet: "10.61.20.0/24"},
 	}}, Metrics: physmetrics.Config{StationKey: hex.EncodeToString(salt[:])}}
+	if cfg.Source != "" {
+		gw.Managed = true
+		gw.Enabled = true
+		gw.Network.UDP = cfg.MediaUDP
+		gw.Network.TCP = 19449
+		gw.Network.Bridge = &physnet.LinuxBridge{Device: "switch", Interface: "bridge0", Ports: []physnet.AccessPort{
+			{Label: "P1", Interface: "access10", Home: "a", Allow: []string{"b"}},
+			{Label: "P2", Interface: "access20", Home: "b", Allow: []string{"a"}},
+		}}
+	}
 	return persist(filepath.Join(dir, "gateway", "gateway.json"), gw)
 }
 
@@ -141,6 +192,24 @@ func decode(r io.Reader, out any) error {
 	}
 	return nil
 }
+
+// PeerIdentity loads only a peer credential, never the gateway key.
+func PeerIdentity(dir, addr, id string) (*tls.Config, error) {
+	if _, e := privateAddress(addr); e != nil || (id != "a" && id != "b") {
+		return nil, errors.New("invalid virtual peer")
+	}
+	c, e := identity(dir, false)
+	if e != nil {
+		return nil, e
+	}
+	cert, e := x509.ParseCertificate(c.Certificates[0].Certificate[0])
+	if e != nil || cert.Subject.CommonName != "peer-"+id {
+		return nil, errors.New("incorrect peer certificate")
+	}
+	c.NextProtos = []string{"http/1.1"}
+	return c, nil
+}
+
 func identity(dir string, server bool) (*tls.Config, error) {
 	pair, err := tls.LoadX509KeyPair(filepath.Join(dir, "device.crt"), filepath.Join(dir, "device.key"))
 	if err != nil {
@@ -165,7 +234,16 @@ func identity(dir string, server bool) (*tls.Config, error) {
 }
 
 func (c *Controller) syncHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" || r.URL.Path != "/v1/sync" || r.TLS == nil || len(r.TLS.VerifiedChains) == 0 {
+	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.VerifiedChains[0]) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	role := r.TLS.VerifiedChains[0][0].Subject.CommonName
+	if c.bench != nil && (role == "peer-a" || role == "peer-b") {
+		c.servePeer(w, r, role[5:])
+		return
+	}
+	if role != "gateway" || r.Method != "POST" || r.URL.Path != "/v1/sync" {
 		http.NotFound(w, r)
 		return
 	}
@@ -173,6 +251,16 @@ func (c *Controller) syncHTTP(w http.ResponseWriter, r *http.Request) {
 	if decode(http.MaxBytesReader(w, r.Body, 1<<20), &hello) != nil {
 		http.Error(w, "invalid telemetry", 400)
 		return
+	}
+	if r.Header.Get("X-Lab-Burst-Model") == "gemodel" {
+		hello.BurstModel = "gemodel"
+	}
+	// Older gateways omit these headers. Malformed timing must never
+	// prevent cleanup acknowledgements or disrupt lease renewal.
+	ms, e1 := strconv.ParseUint(r.Header.Get("X-Lab-Sync-Ms"), 10, 32)
+	failures, e2 := strconv.ParseUint(r.Header.Get("X-Lab-Sync-Failures"), 10, 32)
+	if e1 == nil && e2 == nil {
+		hello.Control = &ControlTiming{Elapsed: uint32(ms), Failures: uint32(failures)}
 	}
 	d, err := c.Sync(hello)
 	if err != nil {
@@ -184,6 +272,24 @@ func (c *Controller) syncHTTP(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(d)
 }
 
+type sourceListener struct {
+	net.Listener
+	allowed netip.Addr
+}
+
+func (s *sourceListener) Accept() (net.Conn, error) {
+	for {
+		conn, err := s.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		if addr, ok := conn.RemoteAddr().(*net.TCPAddr); ok && addr.AddrPort().Addr().Unmap() == s.allowed {
+			return conn, nil
+		}
+		conn.Close()
+	}
+}
+
 func (c *Controller) Listen(ctx context.Context, dir string) (func(), error) {
 	var cfg ControllerConfig
 	if err := readJSON(filepath.Join(dir, "controller.json"), &cfg); err != nil {
@@ -191,6 +297,9 @@ func (c *Controller) Listen(ctx context.Context, dir string) (func(), error) {
 	}
 	if _, err := privateAddress(cfg.Listen); err != nil {
 		return nil, err
+	}
+	if (c.bench != nil) != (cfg.MediaUDP != 0) || (cfg.Source != "" && !validSource(cfg.Source)) || (c.bench != nil && !cfg.validPVE()) {
+		return nil, errors.New("gateway enrollment does not match this workspace")
 	}
 	id, err := identity(dir, true)
 	if err != nil {
@@ -200,8 +309,16 @@ func (c *Controller) Listen(ctx context.Context, dir string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Source != "" {
+		ln = &sourceListener{Listener: ln, allowed: netip.MustParseAddr(cfg.Source)}
+	}
 	srv := &http.Server{Handler: http.HandlerFunc(c.syncHTTP), TLSConfig: id, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 4 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 8 * time.Second, MaxHeaderBytes: 8192}
 	stop := context.AfterFunc(ctx, func() { srv.Close() })
+	// WebSocket upgrades need HTTP/1.1. The peer credentials never enter
+	// the browser-facing mux or the ordinary physical gateway.
+	if c.bench != nil {
+		srv.TLSNextProto = map[string]func(*http.Server, *tls.Conn, http.Handler){}
+	}
 	go srv.ServeTLS(ln, "", "")
 	return func() { stop(); srv.Close() }, nil
 }

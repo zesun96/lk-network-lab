@@ -26,7 +26,8 @@
     <main>
       <div class="hero">
         <div>
-          <h1 data-i18n>Physical network</h1>
+          <h1 data-i18n id="physical-title">Physical network</h1>
+          <h1 data-i18n hidden id="virtual-title">PVE virtual network</h1>
           <p id="hint" class="sub"></p>
         </div>
         <div class="row">
@@ -41,6 +42,22 @@
       <p id="connection-error" role="alert" hidden data-i18n>
         Lab unreachable. Showing the last response. Retrying…
       </p>
+      <section id="virtual" class="panel" hidden>
+        <div class="panel-head">
+          <h2 data-i18n>Two-way Opus call</h2>
+          <span class="badge" id="virtual-state"></span>
+          <span id="virtual-duration" class="sub"></span>
+          <span id="control-time" class="badge" hidden></span>
+          <button class="primary push" id="start-call" data-i18n disabled>
+            Start call
+          </button>
+          <button class="danger push" id="stop-call" data-i18n hidden>
+            End call
+          </button>
+        </div>
+        <div id="virtual-peers"></div>
+        <p class="sub" id="virtual-hint"></p>
+      </section>
       <section id="active" class="panel" hidden>
         <div class="panel-head">
           <span id="active-type" class="badge"></span>

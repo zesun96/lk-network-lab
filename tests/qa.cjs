@@ -882,6 +882,14 @@ async function main() {
           false,
         );
         assert.equal((await api("/lab/api/physical/status")).active, null);
+        if ((await api("/lab/api/catalog")).pve) {
+          const pve = await api("/lab/pve/api/physical/status");
+          assert.equal(pve.active, null, "PVE test in progress");
+          assert.ok(
+            !pve.publishing && !pve.virtual.call && !pve.virtual.starting,
+            "PVE busy",
+          );
+        }
         console.log("QA idle, lab idle, physical gateway idle");
         return;
       }
@@ -944,6 +952,9 @@ async function main() {
         await page.waitForSelector("#review-dialog[open]");
         await page.click("#review-dialog [data-close]");
         await page.selectOption("#language", "en");
+        if ((await api("/lab/api/catalog")).pve) {
+          await require("./pve.cjs")(page, origin + "/lab/");
+        }
         await page.goto(origin + "/admin");
         await page.waitForSelector("#logout");
         assert.equal(await page.inputValue("#language"), "en");

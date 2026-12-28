@@ -219,6 +219,39 @@ func paired(t *testing.T, c *Controller) *Gateway {
 	return g
 }
 
+func TestControlTimingAcrossGatewayAndReport(t *testing.T) {
+	c := openTest(t, t.TempDir())
+	g := paired(t, c)
+	h := hello()
+	if _, err := g.sync(t.Context(), h); err != nil || c.Status().Agent.Control != nil {
+		t.Fatal("unexpected baseline before the first sync", err)
+	}
+	if c.Status().Agent.BurstModel != "gemodel" {
+		t.Fatal("missing gateway loss model")
+	}
+	h.Control = &ControlTiming{Elapsed: 123}
+	if _, err := g.sync(t.Context(), h); err != nil || c.Status().Agent.Control == nil || *c.Status().Agent.Control != *h.Control {
+		t.Fatal("missing previous sync timing", err)
+	}
+	run, err := c.Start(requestFor(t, c.Status().Topology, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, err := g.sync(t.Context(), h); err != nil || d.Start == nil {
+		t.Fatal("no work", err)
+	}
+	h.Control = &ControlTiming{Elapsed: 2502, Failures: 2}
+	h.RunID, h.State = run.ID, "completed"
+	if d, err := g.sync(t.Context(), h); err != nil || d.Ack != run.ID {
+		t.Fatal("no cleanup", err)
+	}
+	data, err := c.Report(run.ID)
+	var report Report
+	if err != nil || json.Unmarshal(data, &report) != nil || report.ControlStart == nil || report.ControlStart.Elapsed != 123 || len(report.Samples) != 1 || report.Samples[0].Control == nil || *report.Samples[0].Control != *h.Control {
+		t.Fatal("control baseline or timeout sample lost")
+	}
+}
+
 func TestMutualTLS(t *testing.T) {
 	c := openTest(t, t.TempDir())
 	g := paired(t, c)

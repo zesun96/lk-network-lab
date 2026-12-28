@@ -12,7 +12,7 @@ import {
 import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { copyAssets } from "./physical-assets.mjs";
+import { copyAssets, pveFiles } from "./physical-assets.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 process.chdir(root);
@@ -51,6 +51,7 @@ try {
   for (const file of ["README.md", "deploy/install-user.sh"])
     copyFileSync(file, join(stage, file));
   copyAssets(stage);
+  copyAssets(stage, pveFiles);
   if (options.has("--observer")) {
     const target = join(stage, "observer");
     mkdirSync(join(target, "bin"), { recursive: true });
