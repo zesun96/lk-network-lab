@@ -99,6 +99,9 @@ func (x *execution) execute(ctx context.Context, e shaper, w Work) error {
 	if !reportName.MatchString(w.ID) || !portID.MatchString(w.Target) || !validClient(w.Client) {
 		return errors.New("invalid target")
 	}
+	if w.Move != nil {
+		return x.movePort(ctx, e, w)
+	}
 	if err := validateSteps(w.Steps, w.Duration); err != nil {
 		return err
 	}

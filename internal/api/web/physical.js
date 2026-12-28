@@ -1,4 +1,5 @@
 import { bindLanguage, locale, t } from "./ui/lab.js";
+import { linkInfo, scopes } from "./wiring.js";
 import {
   $,
   api,
@@ -33,7 +34,8 @@ const phases = {
   expired: "Expired",
 };
 const translated = (map, key) => (Object.hasOwn(map, key) ? t(map[key]) : key);
-const nameOf = (s) => (s === "Manual condition" ? t(s) : title(s));
+const nameOf = (s) =>
+  ["Manual condition", "Temporary VLAN change"].includes(s) ? t(s) : title(s);
 const kind = (run) => (run.live ? t("Live test") : t("Rehearsal"));
 const label = (item) => item.name + " · " + item.id;
 const field = (id) => $(id).value;
@@ -98,6 +100,54 @@ const manual = () => field("source") === "manual";
 const targets = (topology) =>
   topology.links.map((item) => [item.id, label(item)]);
 
+function selectedSegment() {
+  const network = state?.topology.network;
+  if (!network) return null;
+  return linkInfo(network, field("target"));
+}
+function registered() {
+  const path = selectedSegment();
+  $("segment").hidden = !path;
+  if (!path) return;
+  const clients = path.clients.filter((d) => d.ip);
+  const selected = clients.find((d) => d.ip === field("client"))?.id || "";
+  options(
+    "registered",
+    [
+      ["", t("Select a client")],
+      ...clients.map((d) => [d.id, d.name + " · " + d.ip]),
+    ],
+    selected,
+  );
+  $("scope-detail").textContent =
+    t(scopes[path.binding.scope]) +
+    " · " +
+    t("Max duration") +
+    " " +
+    path.binding.maxSeconds +
+    " s";
+}
+function fromDesigner() {
+  const url = new URL(location.href),
+    params = url.searchParams;
+  const id = params.get("device"),
+    target = params.get("target");
+  if (!target) return;
+  $("target").value = target;
+  const client = selectedSegment()?.clients.find((d) => d.id === id);
+  if (
+    String(state.topology.revision) !== params.get("revision") ||
+    !targetLink() ||
+    (id && !client?.ip)
+  ) {
+    $("target").value = "";
+    $("client").value = "";
+    message(
+      "plan-error",
+      t("The wiring has changed. Select a physical link again."),
+    );
+  } else $("client").value = client?.ip || "";
+}
 function renderTopology() {
   const { topology: top, agent } = state;
   $("layout-type").textContent = translated(modes, top.mode);
@@ -121,12 +171,26 @@ function renderTopology() {
       : agent.enabled
         ? t("Check the test port and media direction before applying a plan.")
         : t("Monitoring only. Live traffic control is disabled.");
+  $("edit-topology").hidden = !!top.network;
   const buttons = top.links
     .map((link) => {
       const port = endpoint(link.id);
       const tags = [link.port, link.vlan ? "VLAN " + link.vlan : t("Untagged")]
         .filter(Boolean)
         .join(" · ");
+      if (top.network) {
+        const path = linkInfo(top.network, link.id);
+        const via = path.devices.map((d) => d.name).join(" → ");
+        const info = [
+          tags,
+          t(scopes[path.binding.scope]),
+          t("Clients {count}", { count: path.clients.length }),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return `<button class="choice" data-id="${esc(link.id)}" aria-pressed="${link.id === field("target")}"><span><i class="dot ${port ? (port.up ? "ok" : "bad") : ""}"></i>${esc(label(link))}</span>
+          <small>${esc(via)}${path.ready ? "" : " · " + t("Incomplete")}</small><small>${esc(info)}</small></button>`;
+      }
       const status = port ? (port.up ? "ok" : "bad") : "";
       const name = [link.name, link.id, link.ssid, tags]
         .filter(Boolean)
@@ -146,11 +210,14 @@ function renderTopology() {
           top.mode === "vlan" ? "802.1Q" : t("Switch"),
         );
   const map = $("map");
-  const html =
-    `<div class="nodes">${buttons}</div>` +
-    switchNode +
-    hop("gateway", top.gateway, t("Gateway")) +
-    hop("sfu", "LiveKit", "QA SFU");
+  map.classList.toggle("custom", !!top.network);
+  const html = top.network
+    ? buttons ||
+      `<p class="sub">${t("Map a connection to a gateway test port to enable traffic control.")}</p>`
+    : `<div class="nodes">${buttons}</div>` +
+      switchNode +
+      hop("gateway", top.gateway, t("Gateway")) +
+      hop("sfu", "LiveKit", "QA SFU");
   if (map.innerHTML !== html) {
     const focused = map.contains(document.activeElement)
       ? document.activeElement.dataset.id
@@ -426,6 +493,12 @@ function request() {
   };
 }
 function summary(q, top) {
+  if (q.move)
+    return [
+      q.move.device,
+      q.move.port,
+      "VLAN " + q.move.oldVlan + " → " + q.move.newVlan,
+    ].join(" · ");
   const link = top.links.find((l) => l.id === q.target);
   return [
     link ? label(link) : q.target,
@@ -442,6 +515,17 @@ function warnings(list) {
     : "";
 }
 function steps(plan) {
+  if (plan.move)
+    return table(
+      ["Upstream port", "VLAN", "Time"],
+      [
+        row(
+          plan.move.port,
+          plan.move.oldVlan + " → " + plan.move.newVlan,
+          plan.confirmedMs?.length ? seconds(plan.confirmedMs[0]) : "—",
+        ),
+      ],
+    );
   const rows = (plan.steps || []).map((step, i) => {
     const at = seconds(step.atMs),
       confirmed = plan.confirmedMs?.[i];
@@ -499,11 +583,26 @@ async function preview(event) {
 }
 function unavailable() {
   if (!connected) return t("Connection lost. Retrying…");
-  if (state.active) return t("Another run is in progress.");
+  if (state.active || state.publishing)
+    return t("Another run or deployment is in progress.");
   if (!state.agent.online)
     return t("A connected gateway is required for live tests.");
   if (!state.agent.enabled)
     return t("Monitoring only. Live traffic control is disabled.");
+  if (!state.policyReady)
+    return t("deploy the current device configuration before live tests");
+  const path = selectedSegment();
+  if (path) {
+    const b = path.binding;
+    if (b.scope === "monitor") return t("this segment is monitor-only");
+    if (
+      b.scope === "clients" &&
+      !path.clients.some((d) => d.ip && d.ip === field("client").trim())
+    )
+      return t("select a registered client on this segment");
+    if (inspected?.durationMs > b.maxSeconds * 1000)
+      return t("run exceeds the segment duration limit");
+  }
   if (!endpoint(field("target"))?.up)
     return t("The selected gateway port is down or missing.");
   return "";
@@ -513,7 +612,11 @@ function permissions() {
     pending || !connected || !catalog || !targetLink() || (!manual() && !plan);
   $("edit-topology").disabled = pending || !connected || !!state?.active;
   $("dry-run").disabled =
-    pending || !connected || !!state?.active || !inspected;
+    pending ||
+    !connected ||
+    !!state?.active ||
+    !!state?.publishing ||
+    !inspected;
   const reason = unavailable();
   $("gate").textContent = reason;
   $("live-run").disabled = $("dry-run").disabled || !!reason;
@@ -586,7 +689,7 @@ async function stop() {
 }
 
 function counters(run) {
-  if (!run.live) return "";
+  if (!run.live || run.move) return "";
   if (!run.applied && !run.up?.packets && !run.down?.packets)
     return `<p class="sub">${t(run.finished ? "No readings" : "Waiting for queue counters")}</p>`;
   return table(
@@ -669,6 +772,7 @@ function samples(run) {
 }
 function renderReport() {
   const r = report;
+  $("reload").hidden = !!r.move;
   const linkInfo = summary(r, r.topology) + (r.subnet ? " · " + r.subnet : "");
   $("details").innerHTML =
     `<div><h2>${esc(nameOf(r.name))}</h2><p>${esc(kind(r))} · ${phase(r)} · ${when(r.started)} – ${when(r.finished)}</p>
@@ -694,6 +798,7 @@ function reload() {
   $("client").value = report.client;
   $("direction").value = report.direction;
   $("join").value = "";
+  registered();
   if (report.revision !== state.topology.revision) {
     $("target").value = "";
     message(
@@ -718,6 +823,7 @@ async function refresh() {
   try {
     const data = await physical("status");
     if (current !== poll) return;
+    const first = !state;
     const changed = data.topology.revision !== state?.topology.revision;
     const records =
       JSON.stringify(data.history) !== JSON.stringify(state?.history);
@@ -728,6 +834,16 @@ async function refresh() {
       historyByPort.clear();
       options("target", targets(state.topology));
       invalidate();
+      if (first) fromDesigner();
+      else {
+        $("target").value = "";
+        $("client").value = "";
+        message(
+          "plan-error",
+          t("The wiring has changed. Select a physical link again."),
+        );
+      }
+      registered();
     }
     if (data.recent) {
       historyByPort.clear();
@@ -749,6 +865,10 @@ function language() {
   if (new URLSearchParams(location.search).has("lang"))
     editor.searchParams.set("lang", locale());
   $("editor").href = editor;
+  const devices = new URL("devices.html", editor);
+  devices.search = editor.search;
+  $("devices").href = devices;
+  if (state) registered();
   options(
     "mode",
     Object.entries(modes).map(([key, name]) => [key, t(name)]),
@@ -810,11 +930,21 @@ async function initialize() {
     button.onclick = () => button.closest("dialog").close();
   $("controls").oninput = (e) => {
     invalidate();
+    if (e.target === $("registered")) {
+      const selected = selectedSegment()?.clients.find(
+        (d) => d.id === field("registered"),
+      );
+      $("client").value = selected?.ip || "";
+    }
+    if (e.target === $("client")) registered();
     if (e.target === $("target")) {
+      $("client").value = "";
+      registered();
       renderTopology();
       renderMetrics();
     }
   };
+  $("registered").onchange = () => permissions();
   $("blocked").onchange = () => {
     for (const key of controls) $(key).disabled = $("blocked").checked;
   };

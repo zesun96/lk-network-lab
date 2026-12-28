@@ -94,30 +94,38 @@ def test(lab, gateway, nft, dhcp, sfu=None, peer=None):
                     ip([], "link", "set", iface, "netns", ns[2])
                 ip(ns, "link", "set", iface, "up")
 
-        gw, switch = create_ns(), create_ns()
-        for ns in ([], gw, switch):
+        integrated = os.getenv("LK_PHYSNET_BRIDGE") == "1"
+        gw = create_ns()
+        switch = gw if integrated else create_ns()
+        for ns in ([[], gw] if integrated else [[], gw, switch]):
             ip(ns, "link", "set", "lo", "up")
         cable([], "qa", gw, "enp1s0")
         ip([], "addr", "add", "192.168.3.147/24", "dev", "qa")
         ip(gw, "addr", "add", "192.168.3.240/24", "dev", "enp1s0")
-        cable(gw, "enp2s0", switch, "trunk")
+        if not integrated:
+            cable(gw, "enp2s0", switch, "trunk")
         ip(switch, "link", "add", "bridge0", "type", "bridge", "vlan_filtering", "1", "vlan_default_pvid", "0")
         ip(switch, "link", "set", "bridge0", "up")
-        ip(switch, "link", "set", "trunk", "master", "bridge0")
+        if not integrated:
+            ip(switch, "link", "set", "trunk", "master", "bridge0")
         phones = []
         for num in ("10", "20"):
             vlan, iface = "1" + num, "qa1" + num
             prefix = "10.61." + num
             phone = create_ns()
             phones.append(phone)
-            ip(gw, "link", "add", "link", "enp2s0", "name", iface, "type", "vlan", "id", vlan)
+            ip(gw, "link", "add", "link", "bridge0" if integrated else "enp2s0", "name", iface, "type", "vlan", "id", vlan)
             ip(gw, "link", "set", iface, "up")
             ip(gw, "addr", "add", prefix + ".1/24", "dev", iface)
             port = "access" + num
             cable(switch, port, phone, "phone")
             ip(switch, "link", "set", port, "master", "bridge0")
             run(switch, "bridge", "vlan", "add", "dev", port, "vid", vlan, "pvid", "untagged")
-            run(switch, "bridge", "vlan", "add", "dev", "trunk", "vid", vlan)
+            if integrated:
+                run(switch, "bridge", "link", "set", "dev", port, "isolated", "on")
+                run(switch, "bridge", "vlan", "add", "dev", "bridge0", "vid", vlan, "self")
+            else:
+                run(switch, "bridge", "vlan", "add", "dev", "trunk", "vid", vlan)
             ip(phone, "addr", "add", prefix + ".20/24", "dev", "phone")
             ip(phone, "route", "add", "default", "via", prefix + ".1")
         for iface in ("enp1s0", "qa110", "qa120"):
@@ -156,7 +164,7 @@ def test(lab, gateway, nft, dhcp, sfu=None, peer=None):
                   for i, phone in enumerate(phones)]
         counter = lambda n: (state / str(n)).stat().st_size
         wait_for(lambda: all((state / str(n)).exists() and counter(n) >= 5 for n in (0, 1)))
-        print("PASS two access ports, tagged VLAN trunk, forwarding and QA-only NAT", flush=True)
+        print("PASS two access ports, VLAN bridge, forwarding and QA-only NAT", flush=True)
         run([], gateway, "pair", "-out", "pair", "-controller", "192.168.3.147:19447", "-sfu", "192.168.3.147")
         server_args = [lab, "serve", "-gateway-dir", "pair/controller", "-state", "lab-data",
                        "-sfu", "/bin/true", "-browser", "/bin/true", "-session", "/bin/true"]
@@ -177,18 +185,50 @@ def test(lab, gateway, nft, dhcp, sfu=None, peer=None):
         cfg = state / "pair/gateway/gateway.json"
         doc = json.loads(cfg.read_text())
         doc["enabled"] = True
+        doc["managed"] = True
+        if integrated:
+            doc["network"]["bridge"] = {
+                "device": "switch", "interface": "bridge0",
+                "ports": [dict(label="P1", interface="access10", home="a", allow=["b"])]
+            }
         cfg.write_text(json.dumps(doc))
+        run(gw, gateway, "check", *args)
         agent = spawn(gw + [gateway, "serve"] + args)
         wait_for(lambda: status()["agent"]["enabled"], 12)
         assert all(p["up"] and p["rxBytes"] for p in status()["agent"]["ports"])
         print("PASS mutual TLS, monitor-only startup and real gateway counters", flush=True)
+        view = api("physical/network")
+        assert view["managed"] and [p["vlan"] for p in view["agent"]["ports"]] == [110, 120]
+        design = {k: view[k] for k in ("revision", "mode", "network")}
+        design["network"]["devices"].append(dict(id="phone-a", kind="client", name="A", ip="10.61.10.20"))
+        design["network"]["connections"].append({"from": "phone-a", "to": "ap-1"})
+        design["network"]["connections"][2]["scope"] = "clients"
+        saved = api("physical/network", design)
+        view = api("physical/network")
+        assert not view["current"] and not view["problems"], view["problems"]
+        revision = saved["revision"]
+        publish = api("physical/network/publish", dict(revision=revision, fingerprint=view["fingerprint"], confirm=True))
+        wait_for(lambda: api("physical/network")["current"])
+        receipt = api("physical/network")["deployments"][0]
+        assert receipt["id"] == publish["id"] and receipt["state"] == "applied"
+        policy = json.loads((state / "recovery/policy.json").read_text())
+        assert policy["rules"][0]["clients"] == ["10.61.10.20"]
+        print("PASS gateway read-back, policy deployment, receipt and durable client scope", flush=True)
         plan = api("catalog")["blank"]
         plan.update(durationMs=4500, timeline=[
             {"atMs": 0, "link": "wifi", "down": {"blocked": True}},
             {"atMs": 3000, "link": "wifi", "down": {}}])
         body = dict(plan=plan, link="wifi", target="a", client="10.61.10.20",
-                    revision=1, direction="down", live=True, joinId="isolated",
+                    revision=revision, direction="down", live=True, joinId="isolated",
                     expectedSubnet="10.61.10.0/24")
+        for unregistered in ("", "10.61.10.21"):
+            bad = dict(body, client=unregistered)
+            bad["fingerprint"] = api("physical/preview", bad)["fingerprint"]
+            try:
+                api("physical/run", bad)
+                raise AssertionError("unregistered traffic was accepted")
+            except urllib.error.HTTPError as err:
+                assert err.code == 409
         preview = api("physical/preview", body)
         body.update(fingerprint=preview["fingerprint"])
         run_id = api("physical/run", body)["id"]
@@ -203,6 +243,72 @@ def test(lab, gateway, nft, dhcp, sfu=None, peer=None):
         assert counter(0) > before[0] and not failure
         print("PASS real API replay, independent control phone, timings(ms)", report["confirmedMs"],
               "downlink drops", report["down"]["drops"], flush=True)
+        if integrated:
+            # Explicitly change both policies before allowing a whole-port move.
+            move = {"from": "a", "to": "b", "durationMs": 6000, "revision": revision}
+            assert api("physical/switch/preview", move)["blocked"]
+            design["revision"] = revision
+            design["network"]["connections"][2]["scope"] = "all"
+            revision = api("physical/network", design)["revision"]
+            view = api("physical/network")
+            api("physical/network/publish", dict(revision=revision, fingerprint=view["fingerprint"], confirm=True))
+            wait_for(lambda: api("physical/network")["current"])
+            move.update(revision=revision, confirm=True, live=True)
+            preview = api("physical/switch/preview", move)
+            assert not preview.get("blocked"), preview.get("blocked")
+            move.update(fingerprint=preview["fingerprint"])
+
+            def access_vlan():
+                output = sp.check_output(gw + ["bridge", "-j", "vlan", "show", "dev", "access10"])
+                return json.loads(output)[0]["vlans"][0]["vlan"]
+
+            assert access_vlan() == 110
+            move_id = api("physical/switch/run", move)["id"]
+            wait_for(lambda: (status()["active"] or {}).get("state") == "running")
+            assert access_vlan() == 120
+            a, b = counter(0), counter(1)
+            time.sleep(.35)
+            assert counter(0) == a and counter(1) > b
+            # A temporary address in the destination subnet must resolve the
+            # gateway's MAC but not the other test station, even on one VLAN.
+            ip(phones[0], "addr", "add", "10.61.20.21/24", "dev", "phone")
+            run(phones[0], sys.executable, "-I", "-c", ISOLATION)
+            def neighbors():
+                data = sp.check_output(phones[0] + ["ip", "-j", "neigh", "show", "dev", "phone"])
+                return {n["dst"]: n.get("lladdr") for n in json.loads(data)}
+            wait_for(lambda: neighbors().get("10.61.20.1"), 2)
+            addresses = neighbors()
+            assert "10.61.20.20" in addresses and not addresses["10.61.20.20"]
+            assert access_vlan() == 120 and counter(1) > b
+            ip(phones[0], "addr", "del", "10.61.20.21/24", "dev", "phone")
+            print("PASS isolated access ports deny direct L2 traffic on the shared test VLAN", flush=True)
+            wait_for(lambda: not status()["active"])
+            result = api("physical/runs/" + move_id)
+            assert result["state"] == "completed" and result["move"]["newVlan"] == 120
+            assert access_vlan() == 110
+            wait_for(lambda: counter(0) > a + 3)
+            assert not (state / "recovery/access-v1.json").exists()
+            print("PASS local Linux bridge P1 110 -> 120 -> 110, control phone stayed online", flush=True)
+            # Simulate an ungraceful service failure. ExecStopPost must be able
+            # to restore the port without a working enrollment or a controller.
+            move["durationMs"] = 15000
+            move["fingerprint"] = api("physical/switch/preview", move)["fingerprint"]
+            crash_id = api("physical/switch/run", move)["id"]
+            wait_for(lambda: (status()["active"] or {}).get("state") == "running")
+            assert access_vlan() == 120
+            agent.kill()
+            agent.wait(5)
+            assert (state / "recovery/access-v1.json").is_file()
+            run(gw, gateway, "cleanup", "-dir", "no-identity", "-state", "recovery")
+            assert access_vlan() == 110
+            assert not (state / "recovery/access-v1.json").exists()
+            a = counter(0)
+            wait_for(lambda: counter(0) > a + 3)
+            agent = spawn(gw + [gateway, "serve"] + args)
+            wait_for(lambda: not status()["active"] and online() and status()["policyReady"], 15)
+            assert api("physical/runs/" + crash_id)["state"] == "expired"
+            print("PASS agent kill during VLAN move, standalone cleanup and policy recovery", flush=True)
+            body.update(revision=revision)
         plan.update(durationMs=30000, timeline=plan["timeline"][:1])
         body["fingerprint"] = api("physical/preview", body)["fingerprint"]
         api("physical/run", body)
@@ -226,6 +332,7 @@ def test(lab, gateway, nft, dhcp, sfu=None, peer=None):
             spawn(server_args)
             agent = spawn(gw + [gateway, "serve"] + args)
             wait_for(online)
+            assert api("physical/network")["current"]
             livekit_call(state, spawn, phones, sfu, peer, body)
             stop(agent)
             run(gw, gateway, "check", *args)
@@ -304,6 +411,15 @@ logging:
         stop(client)
     stop(node)
 
+
+ISOLATION = """
+import socket, time
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+    s.bind(("10.61.20.21", 0))
+    for dst in ("10.61.20.1", "10.61.20.20"):
+        s.sendto(b'qa', (dst, 17882))
+    time.sleep(.4)
+"""
 
 PROBE = """
 import socket, sys, time

@@ -15,6 +15,7 @@ func (j *Jobs) physicalRoutes(mux *http.ServeMux) {
 	if c == nil {
 		return
 	}
+	deviceRoutes(mux, c)
 	mux.HandleFunc("GET /api/physical/status", func(w http.ResponseWriter, r *http.Request) { send(w, 200, c.Status()) })
 	mux.HandleFunc("GET /api/physical/runs/{id}", func(w http.ResponseWriter, r *http.Request) {
 		data, err := c.Report(r.PathValue("id"))

@@ -32,6 +32,9 @@
         <div class="row">
           <button data-i18n id="refresh">Refresh</button>
           <button data-i18n id="edit-topology" disabled>Edit topology</button>
+          <a class="designer" id="devices" data-i18n href="devices.html"
+            >Devices &amp; topology</a
+          >
         </div>
       </div>
       <p id="notice" role="alert" hidden></p>
@@ -151,6 +154,12 @@
                   pattern="[a-zA-Z0-9_\-]{1,64}"
                   placeholder="For report correlation"
               /></label>
+            </div>
+            <div class="grid" id="segment" hidden>
+              <label data-i18n
+                >Registered clients<select id="registered"></select
+              ></label>
+              <span class="sub" id="scope-detail"></span>
             </div>
             <fieldset id="manual" hidden disabled>
               <legend data-i18n>Manual condition</legend>

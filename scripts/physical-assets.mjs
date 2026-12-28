@@ -4,6 +4,13 @@ import { dirname, join } from "node:path";
 
 export const gatewayFiles = [
   "deploy/physical/controller.conf",
+  ...[
+    "10-bridge.netdev",
+    "10-bridge.network",
+    "10-p1.network",
+    "10-p2.network",
+    "bridge.json",
+  ].map((f) => "deploy/physical/bridge/" + f),
   "deploy/physical/lk-lab-gateway.service",
   "internal/physmetrics/openwrt/lk_wifi_retries.lua",
   ...["dnsmasq.conf", "forwarding.conf", "qa.nft", "timesyncd.conf"].map(

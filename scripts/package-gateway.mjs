@@ -21,6 +21,8 @@ if (architectures.some((a) => a !== "amd64" && a !== "arm64"))
 const files = [
   ...gatewayFiles,
   "docs/physical.md",
+  "docs/devices.zh-CN.md",
+  "docs/images/devices.png",
   "docs/physical.zh-CN.md",
   "docs/physical-metrics.zh-CN.md",
   "docs/physical-wiring.zh-CN.md",

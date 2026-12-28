@@ -65,6 +65,14 @@ async function main() {
     );
   }
   try {
+    if (local) {
+      for (let i = 0; ; i++) {
+        assert.equal(local.exitCode, null, "Local lab exited before startup");
+        if (await fetch(new URL("api/status", url)).then((r) => r.ok).catch(() => false)) break;
+        assert.ok(i < 100, "Local lab startup timed out");
+        await pause(100);
+      }
+    }
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const context = await browser.newContext({
       viewport: { width: 1440, height: 980 },

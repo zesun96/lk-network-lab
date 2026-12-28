@@ -55,6 +55,9 @@ func LoadGateway(dir, state string) (*Gateway, error) {
 			return nil, errors.New("measurement source references an unknown port")
 		}
 	}
+	if cfg.Network.Bridge != nil && !cfg.Managed {
+		return nil, errors.New("access ports require managed mode")
+	}
 	engine, err := physnet.New(cfg.Network)
 	if err != nil {
 		return nil, err
@@ -76,6 +79,9 @@ func (g *Gateway) Check(ctx context.Context) error {
 		if err := g.engine.Check(ctx, physnet.Target{Port: p.ID}); err != nil {
 			return fmt.Errorf("port %s: %w", p.ID, err)
 		}
+	}
+	if b, ok := g.engine.(interface{ CheckBridge(context.Context) error }); ok {
+		return b.CheckBridge(ctx)
 	}
 	return nil
 }
@@ -199,7 +205,11 @@ func (g *Gateway) poll(ctx context.Context) error {
 	defer g.client.CloseIdleConnections()
 	var id [12]byte
 	rand.Read(id[:])
-	h := Hello{Session: hex.EncodeToString(id[:]), Enabled: g.cfg.Enabled}
+	management, err := g.management()
+	if err != nil {
+		return err
+	}
+	h := Hello{Session: hex.EncodeToString(id[:]), Enabled: g.cfg.Enabled, Management: management}
 	updates := make(chan []physmetrics.Reading, 1)
 	go g.monitor(ctx, updates)
 	ticker := time.NewTicker(Heartbeat)
@@ -216,6 +226,9 @@ func (g *Gateway) poll(ctx context.Context) error {
 	for ctx.Err() == nil {
 		now := time.Now()
 		h.Ports = g.inventory(h.Ports, now.Sub(prev))
+		if management != nil {
+			g.annotate(ctx, h.Ports)
+		}
 		prev = now
 		select {
 		case h.Readings = <-updates:
@@ -262,8 +275,14 @@ func (g *Gateway) poll(ctx context.Context) error {
 				} else {
 					x.cancel(context.Canceled)
 				}
+			} else if d.Configure != nil && d.Start == nil {
+				g.install(ctx, management, *d.Configure, h.Ports)
 			} else if g.cfg.Enabled && d.Start != nil && d.Start.ID == d.LeaseID {
-				x = startExecution(ctx, g.engine, *d.Start, Lease)
+				if err := allowedWork(*d.Start, management, h.Ports); err != nil {
+					log.Print("gateway declined a command: ", err)
+				} else {
+					x = startExecution(ctx, g.engine, *d.Start, Lease)
+				}
 			}
 		}
 		select {

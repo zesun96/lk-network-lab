@@ -3,6 +3,42 @@ main {
   margin: auto;
   padding-top: 0;
 }
+.designer {
+  display: inline-flex;
+  align-items: center;
+  background: var(--blue);
+  padding: 8px 13px;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  font-size: 13px;
+}
+.designer:hover {
+  background: #075f58;
+}
+#segment {
+  align-items: center;
+  margin-top: 14px;
+}
+#map.custom {
+  display: grid;
+  gap: 10px;
+  max-height: 355px;
+  align-content: start;
+}
+#map.custom .choice {
+  min-height: 0;
+  height: auto;
+  padding: 11px 14px;
+}
+#map.custom .choice:before,
+#map.custom .choice:after {
+  display: none;
+}
+#map.custom .choice small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #health.online:before {
   background: #58d3a9;
 }

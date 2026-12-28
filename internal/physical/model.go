@@ -8,9 +8,11 @@ import (
 	"errors"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"lk-network-lab/internal/physmetrics"
 	"lk-network-lab/internal/physnet"
@@ -37,25 +39,38 @@ type Link struct {
 	VLAN int    `json:"vlan"`
 }
 type Topology struct {
-	Revision uint64 `json:"revision"`
-	Mode     string `json:"mode"`
-	Gateway  string `json:"gateway"`
-	Switch   string `json:"switch"`
-	Links    []Link `json:"links"`
+	Revision uint64   `json:"revision"`
+	Mode     string   `json:"mode"`
+	Gateway  string   `json:"gateway"`
+	Switch   string   `json:"switch"`
+	Links    []Link   `json:"links"`
+	Network  *Network `json:"network,omitempty"`
 }
 
 func DefaultTopology() Topology {
-	return Topology{1, "vlan", "QA gateway", "Lab switch", []Link{
+	return Topology{Revision: 1, Mode: "vlan", Gateway: "QA gateway", Switch: "Lab switch", Links: []Link{
 		{"a", "AP A", "QA-A", "P1", 110}, {"b", "AP B", "QA-B", "P2", 120},
 	}}
 }
 func label(v string, required bool) bool {
-	return (!required || strings.TrimSpace(v) != "") && len(v) <= 64 && strings.IndexFunc(v, unicode.IsControl) < 0
+	return (!required || strings.TrimSpace(v) != "") && utf8.RuneCountInString(v) <= 64 && strings.IndexFunc(v, unicode.IsControl) < 0
 }
+func validMode(mode string) bool {
+	return mode == "vlan" || mode == "direct" || mode == "routers" || mode == "roam"
+}
+
 func (t Topology) Validate() error {
-	switch t.Mode {
-	case "vlan", "direct", "routers", "roam":
-	default:
+	if t.Network != nil {
+		l, err := Analyze(DesignFrom(t))
+		if err != nil {
+			return err
+		}
+		if t.Gateway != l.Topology.Gateway || t.Switch != l.Topology.Switch || !slices.Equal(t.Links, l.Topology.Links) {
+			return errors.New("topology labels do not match the device network")
+		}
+		return nil
+	}
+	if !validMode(t.Mode) {
 		return errors.New("unknown wiring mode")
 	}
 	if !label(t.Gateway, true) || !label(t.Switch, false) || len(t.Links) < 1 || len(t.Links) > 8 {
@@ -98,6 +113,7 @@ type Preview struct {
 	Steps       []Step   `json:"steps"`
 }
 type Port struct {
+	VLAN   int    `json:"vlan,omitempty"`
 	ID     string `json:"id"`
 	Subnet string `json:"subnet"`
 	Up     bool   `json:"up"`
@@ -132,7 +148,9 @@ type Progress struct {
 	Elapsed int      `json:"elapsedMs"`
 }
 type Run struct {
+	Move *physnet.Move `json:"move,omitempty"`
 	Mapping
+	Policy string `json:"policy,omitempty"`
 	Subnet string `json:"subnet,omitempty"`
 	Progress
 	ID          string `json:"id"`

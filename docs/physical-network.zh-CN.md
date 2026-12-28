@@ -1,8 +1,10 @@
 # 真实 Wi-Fi 测试网的选型与接线
 
-[架构总览](architecture.zh-CN.md) · [真人 QA](qa-network.zh-CN.md) · [Linux 隔离实验](linux-topology.zh-CN.md) · [离线接线对照图](physical-wiring.html?lang=zh-CN)
+[设备管理与策略下发](devices.zh-CN.md) · [架构总览](architecture.zh-CN.md) · [真人 QA](qa-network.zh-CN.md) · [Linux 隔离实验](linux-topology.zh-CN.md) · [离线接线对照图](physical-wiring.html?lang=zh-CN)
 
 2026-12-27 技术调研。已核对开源项目的文档、关键实现与本仓库的接入限制。接法 B 已有[可运行的软件和接入手册](physical.zh-CN.md)，包含独立网关、物理网络页、网关计数和可选设备采集。已用隔离网络验证软件路径。接线图只用于规划，实际硬件与漫游仍待实测。
+
+2026-12-28 实施更新。希望通过网页临时改变 AP 接入 VLAN 时，优先选三网口 Linux 网关。两个接入口加入专用隔离网桥，上联独立。已验证网关策略回读、端口切换、同 VLAN 隔离和异常退出恢复。外置交换机仍需本地配置 VLAN，具体见[受管接线示例](devices.zh-CN.md#可选的-linux-网桥接入口)。
 
 ## 先决定要复现哪一种故障
 

@@ -16,7 +16,7 @@ import (
 type runner func(context.Context, string, ...string) ([]byte, error)
 
 func command(ctx context.Context, tool string, args ...string) ([]byte, error) {
-	if runtime.GOOS != "linux" || tool != "ip" && tool != "tc" {
+	if runtime.GOOS != "linux" || tool != "ip" && tool != "tc" && tool != "bridge" {
 		return nil, errors.New("physical controls require Linux iproute2")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)

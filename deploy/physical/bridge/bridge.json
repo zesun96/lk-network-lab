@@ -1,0 +1,8 @@
+{
+  "device": "switch",
+  "interface": "bridge0",
+  "ports": [
+    { "label": "P1", "interface": "enp2s0", "home": "a", "allow": ["b"] },
+    { "label": "P2", "interface": "enp3s0", "home": "b", "allow": ["a"] }
+  ]
+}

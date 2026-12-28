@@ -15,6 +15,9 @@ import (
 )
 
 func (e *Engine) acquire() error {
+	if e.lock != nil {
+		return errors.New("another test is active")
+	}
 	if err := os.MkdirAll(e.dir, 0700); err != nil {
 		return err
 	}
@@ -45,6 +48,10 @@ func (e *Engine) release() {
 // Journal the unpredictable IFB names before creation, then record clsact
 // ownership before attaching any filters. No executable arguments are saved.
 func (e *Engine) save(l *lease) error {
+	return e.writeJournal(e.path(), l)
+}
+
+func (e *Engine) writeJournal(path string, l any) error {
 	tmp, err := os.CreateTemp(e.dir, ".lease-")
 	if err != nil {
 		return err
@@ -59,7 +66,7 @@ func (e *Engine) save(l *lease) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), e.path())
+	return os.Rename(tmp.Name(), path)
 }
 
 var leaseID = regexp.MustCompile(`^[0-9a-f]{8}$`)
@@ -141,6 +148,10 @@ func (e *Engine) Clear(ctx context.Context) error {
 
 func (e *Engine) clear(ctx context.Context) error {
 	defer e.release()
+	e.moving = nil
+	if err := e.restorePort(ctx); err != nil {
+		return err
+	}
 	l := e.active
 	e.active = nil
 	if l == nil {

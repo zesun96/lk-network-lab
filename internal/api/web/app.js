@@ -300,6 +300,7 @@ function showInferenceChoice() {
 // Redraw only the view. The plan, draft, run and timeline selection are unchanged.
 function changeLanguage() {
   $("physical").href = physicalURL();
+  $("devices").href = physicalURL("devices.html");
   if (!catalog || !plan) return;
   const preset = $("presets").querySelector(".active")?.dataset.preset;
   const at = Number($("seek").value);
@@ -329,8 +330,8 @@ function changeLanguage() {
   }
 }
 
-function physicalURL() {
-  const url = new URL("physical.html", location.href);
+function physicalURL(page = "physical.html") {
+  const url = new URL(page, location.href);
   if (new URLSearchParams(location.search).has("lang"))
     url.searchParams.set("lang", locale());
   return url;
@@ -354,6 +355,7 @@ function previewHardware(plan) {
 
 bindLanguage(changeLanguage);
 $("physical").href = physicalURL();
+$("devices").href = physicalURL("devices.html");
 
 async function init() {
   $("return").hidden = !location.pathname.startsWith("/lab/");

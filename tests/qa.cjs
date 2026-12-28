@@ -937,6 +937,12 @@ async function main() {
         await page.click("#preview");
         await page.waitForSelector("#compiled table");
         assert.match(await page.innerText("#compiled"), /65 ms/);
+        await page.goto(origin + "/lab/devices.html");
+        await page.waitForSelector("#content:visible");
+        assert.equal(await page.innerText("h1"), "设备与拓扑");
+        await page.click("#review");
+        await page.waitForSelector("#review-dialog[open]");
+        await page.click("#review-dialog [data-close]");
         await page.selectOption("#language", "en");
         await page.goto(origin + "/admin");
         await page.waitForSelector("#logout");
@@ -945,7 +951,7 @@ async function main() {
         await page.waitForSelector("#key");
         assert.deepEqual(errors, []);
         console.log(
-          "PASS HTTPS tester, operator, Observer, lab and physical preview share language",
+          "PASS HTTPS tester, operator, Observer, lab, physical preview and devices share language",
         );
       } finally {
         await browser.close();

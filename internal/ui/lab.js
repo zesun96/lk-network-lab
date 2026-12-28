@@ -1,6 +1,274 @@
 import { createTranslator } from "./language.js";
 
 const chinese = {
+  // Device inventory and network configuration.
+  "Gateway ports and allowed VLAN changes": "网关端口与可切换的 VLAN",
+  "Port IDs and VLANs come from the gateway. Access port labels come from its local configuration. Check the physical wiring separately.":
+    "端口 ID 和 VLAN 由网关上报。接入口标签来自网关本地配置，请单独核对实际接线。",
+  "Allowed destination ports": "允许切换到的测试口",
+  Templates: "接线模板",
+  "Start from a template": "从接线模板开始",
+  "Use template": "使用模板",
+  "Layout label": "接线类型标记",
+  "This replaces your draft. You can undo it. New connections start in monitor-only mode.":
+    "模板会替换当前草稿，操作可撤销。新链路默认只监控。",
+  "Live tests will require managed mode and a matching gateway policy after this first save. Existing wiring will be kept in version history.":
+    "首次保存后，真实测试需要网关启用受管模式并应用匹配的策略。原有接线将保存在版本历史里。",
+  "Two APs on a Linux bridge": "Linux 网桥接两台 AP",
+  "Three NICs. Connect one uplink and two isolated AP ports. Supports temporary VLAN changes.":
+    "三个网口，一个上联，两个隔离接入口直连 AP。支持临时切换 VLAN。",
+  "Two APs and a managed switch": "网管交换机接两台 AP",
+  "Two NICs. Preconfigure the switch with a trunk and access VLANs 110 and 120.":
+    "两个网口。需提前配置交换机 Trunk 和两个接入口的 VLAN 110、120。",
+  "Two directly connected APs": "两个独立网口直连 AP",
+  "Three NICs. Use a different untagged test interface and subnet for each AP.":
+    "三个网口，每台 AP 使用独立的无标签测试网口和子网。",
+  "Two NAT routers": "两台 NAT 路由器",
+  "Connect each WAN to a separate test interface. Control the router address seen by the gateway.":
+    "两台路由器的 WAN 接入不同测试口。按网关可见的路由器地址控制流量。",
+  "Shared Wi-Fi network": "同一 Wi-Fi 网络",
+  "Two APs with one SSID and VLAN. Both APs share a single traffic control point.":
+    "两台 AP 使用同一 SSID 和 VLAN，共享一个流量控制点。",
+  "Empty inventory": "空白设计",
+  "Start without devices or connections.": "从零开始添加设备和连线。",
+  "Reset filters": "重置筛选",
+  "Devices & topology · LiveKit": "设备与拓扑 · LiveKit",
+  "Devices & topology": "设备与拓扑",
+  "Devices & topology ↗": "设备与拓扑 ↗",
+  "Traffic control": "流量控制",
+  "Version history": "版本历史",
+  "Save design": "保存设计",
+  "Review & deploy": "预览与下发",
+  "＋ Add device": "＋ 添加设备",
+  "Add device": "添加设备",
+  "Edit device": "编辑设备",
+  Connect: "连接设备",
+  "Auto layout": "自动布局",
+  Fit: "适应",
+  Undo: "撤销",
+  Redo: "重做",
+  "Zoom in": "放大",
+  "Zoom out": "缩小",
+  "Fit view": "适应视图",
+  Devices: "设备",
+  Connections: "连线",
+  Deployments: "下发记录",
+  "Export design": "导出设计",
+  "Import design": "导入设计",
+  "Device type": "设备类型",
+  "Device ID": "设备 ID",
+  "Device name": "设备名称",
+  Device: "设备",
+  "Client device": "测试终端",
+  Router: "路由器",
+  Model: "型号",
+  Notes: "备注",
+  IPv4: "IPv4",
+  "Management IPv4 (optional)": "管理 IPv4（可选）",
+  "Location or firmware version. Do not enter credentials.":
+    "可填写位置、固件版本。请勿填写密码或令牌。",
+  "Use a unique lowercase ID with letters, digits or hyphens. Device addresses are labels. A client IP is also used to select QA traffic.":
+    "ID 以小写字母开头，可含小写字母、数字和连字符。管理地址只用于登记，终端 IP 也用于选择测试流量。",
+  "Search devices": "查找设备",
+  "Search name, model, IP or SSID": "搜索名称、型号、IP 或 SSID",
+  "All types": "全部类型",
+  "No matching records": "暂无匹配记录",
+  "Not verified": "未验证",
+  "Ports reporting {count}": "已采集 {count} 个口",
+  "Add your first device": "先添加一台设备",
+  "Rates {up} / {down} kbps": "↑ {up} / ↓ {down} kbps",
+  "Path to SFU": "到 SFU 的路径",
+  Incomplete: "未接通",
+  "Temporary VLAN change": "临时切换 VLAN",
+  Disconnect: "断开连线",
+  "Unmapped devices {count}": "未映射 {count} 台",
+  "Drag devices to arrange them. Select a cable to edit it.":
+    "拖动设备调整位置，点击连线编辑。",
+  "Reload the saved design before editing.": "请重新载入已保存的设计再编辑。",
+  "Design saved. No equipment was changed.": "已保存设计，未修改设备。",
+  "Reload saved design": "重新载入设计",
+  "Discard the unsaved edits in this tab?": "要放弃此窗口尚未保存的修改吗？",
+  "Select a design file up to 4 MiB.": "请使用不超过 4 MiB 的设计文件。",
+  "Use a device design JSON file.": "请选择设备设计 JSON 文件。",
+  "Replace the draft with the selected design? Nothing will be deployed.":
+    "使用所选设计替换草稿吗？不会下发到设备。",
+  "Delete device": "删除设备",
+  "Remove {device} and {count} connections from this design?":
+    "从设计中移除 {device} 及其 {count} 条连线吗？",
+  "Select a device and edit its existing connection.":
+    "所有设备已连接。请先点选一台设备编辑连线。",
+  "Choose upstream device": "选择上游设备",
+  "Remove the connection from {a} to {b}?": "移除从 {a} 到 {b} 的连线吗？",
+  Restore: "恢复",
+  "Save or discard changes and stop active tests first.":
+    "请先保存或放弃草稿，并等待当前任务结束。",
+  "Restore version": "恢复版本",
+  "Save revision {n} as a new draft on the server? The gateway will keep its current policy.":
+    "将版本 {n} 保存为新设计吗？网关仍保留当前策略。",
+  "Not bound": "未映射",
+  Draft: "草稿",
+  "No control points. Publishing will disable all QA traffic tests.":
+    "设计中没有控制点。下发后无法执行实机流量测试。",
+  "Gateway state changed. Review the configuration again.":
+    "网关状态已改变，请重新预览配置。",
+  "Waiting for a gateway receipt…": "正在等待网关确认…",
+  "Registered clients": "已登记终端",
+  "Connect devices": "连接设备",
+  "Edit connection": "编辑连线",
+  "From device": "起点设备",
+  "Upstream device": "上游设备",
+  "Local port": "本端端口",
+  "Upstream port": "上游端口",
+  "Gateway port ID": "网关测试口 ID",
+  "VLAN (0 = untagged)": "VLAN（0 为无标签）",
+  "Traffic control scope": "流量控制范围",
+  "Max duration (s)": "时长上限（秒）",
+  "Use one control point per path. Leave both port labels empty for a wireless connection.":
+    "每条路径只设置一个控制点。无线连接可将两端端口均留空。",
+  "Gateway configuration": "网关配置",
+  "Deploy access rules and duration limits to the paired gateway. This does not start a test or write switch and Wi-Fi settings.":
+    "向配对网关下发控制范围和时长上限。本次下发不会开始实验，也不会修改交换机或 Wi-Fi 的设置。",
+  "Wiring checklist": "接线核对表",
+  "Gateway policy JSON": "网关策略 JSON",
+  "Deploy to gateway": "下发到网关",
+  "Only a locally authorized Linux bridge port can move. The gateway restores its original VLAN when the timer or lease expires.":
+    "仅可切换 Linux 网桥本地授权的端口。到时或租约过期后，网关会恢复原 VLAN。",
+  "Access port": "接入口",
+  "Destination VLAN": "目标 VLAN",
+  "Preview change": "预览变更",
+  "Move port": "切换端口",
+  "Restoring a version saves a new design. Review it before deploying.":
+    "恢复历史版本会保存为新设计。请核对后再下发。",
+  Optional: "可选",
+  "Connected cable": "有线连接",
+  "Media endpoint": "媒体服务",
+  "No upstream": "未接上游",
+  "Select a client": "选择终端",
+  "Max duration": "时长上限",
+  "Clients {count}": "终端 {count} 台",
+  "Map a connection to a gateway test port to enable traffic control.":
+    "将连线映射到网关测试口后即可控制流量。",
+  "Another run or deployment is in progress.": "有实验或配置下发正在进行。",
+  "deploy the current device configuration before live tests":
+    "实机测试前请先下发当前设备配置。",
+  "this segment is monitor-only": "此链路仅供监控。",
+  "select a registered client on this segment": "请选择该链路上已登记的终端。",
+  "run exceeds the segment duration limit": "计划超过该链路的时长上限。",
+  "Run progress": "执行进度",
+  "Map this connection to a gateway test port": "将此连线映射到网关测试口",
+  "I verified the gateway ports, scope and affected clients.":
+    "我已核对网关测试口、控制范围与受影响终端。",
+  "All users on this port may disconnect. I verified the port and the recovery time.":
+    "该口所有用户都可能掉线。我已确认端口和恢复时间。",
+  Scope: "控制范围",
+  "Entire link": "整条链路",
+  "Monitor only": "仅监控",
+  "SSID / model": "SSID / 型号",
+  Telemetry: "采集状态",
+  Actions: "操作",
+  Unconfirmed: "结果未知",
+  Applied: "已生效",
+  "Deploying…": "正在下发…",
+  "Offline design": "离线设计",
+  "Imported wiring": "沿用原接线",
+  "Local management only": "仅本地管理",
+  "Not deployed": "尚未下发",
+  Revision: "版本",
+  Requested: "请求时间",
+  Finished: "结束时间",
+  "Configuration digest": "配置摘要",
+  Subnet: "子网",
+  "Last reported": "上次上报",
+  Proposed: "拟下发",
+  "A newer design was saved elsewhere. Export this draft before reloading.":
+    "其他窗口已保存新版本，请先导出本地草稿再重新载入。",
+  "The gateway confirmed the new policy.": "网关已确认新策略生效。",
+  "VLAN test ended. The gateway confirmed cleanup.":
+    "VLAN 测试结束，网关已确认恢复。",
+  "Rehearsal ended.": "演练结束。",
+  "Enter a client IPv4 address to target this device.":
+    "请填写该终端的 IPv4 地址再指定单台设备。",
+  "Save your design before opening traffic control.":
+    "请保存设计后再打开流量控制。",
+  "Save the design before deployment.": "请先保存设计再下发。",
+  "Offline preview. Connect a gateway to verify subnets and deploy.":
+    "当前为离线预览。接入网关后可核对子网并下发。",
+  "Enable managed mode locally on the gateway first.":
+    "请先在网关本机启用托管模式。",
+  "The gateway already has this design.": "网关已应用当前设计。",
+  "All devices on this access port may lose connectivity.":
+    "此接入口的全部设备可能暂时断网。",
+  Reload: "重新载入",
+  Details: "详情",
+  Saved: "已保存",
+  "QA SFU": "QA SFU",
+  SSID: "SSID",
+  "invalid device ID, type or label": "设备 ID、类型、名称或备注格式无效。",
+  "only an AP or router can advertise an SSID": "只能为 AP 或路由器登记 SSID。",
+  "use a private IPv4 address or leave the device address empty":
+    "请填写内网 IPv4 地址或将地址留空。",
+  "invalid device position": "设备位置超出范围。",
+  "invalid wiring mode or missing or oversized device list":
+    "请检查接线模式和设备清单，最多 512 台。",
+  "device IDs must be unique": "设备 ID 不能重复。",
+  "device IPv4 addresses must be unique": "设备 IPv4 地址不能重复。",
+  "only one gateway can manage this lab": "一个实验室只能由一台专用网关管理。",
+  "invalid upstream device or connection": "上游设备或连接关系无效。",
+  "a device can have only one upstream connection":
+    "每台设备只能连接一个上游。",
+  "port label is invalid or already connected": "端口名称无效或端口已占用。",
+  "set a gateway port ID before adding a policy or VLAN":
+    "设置策略或 VLAN 前请先填写网关测试口 ID。",
+  "bind traffic only on a switch or gateway access port":
+    "只能通过交换机或网关接入口映射流量。",
+  "invalid gateway port, VLAN, scope or duration limit":
+    "请检查网关端口、VLAN、作用范围或时长上限。",
+  "use up to eight distinct gateway port IDs":
+    "网关测试口 ID 不得重复，最多 8 个。",
+  "network connections cannot form a loop": "连线不能形成环路。",
+  "a path cannot cross two traffic control points":
+    "同一路径只能有一个控制点。",
+  "device not found or ID changed": "设备不存在或 ID 已变更。",
+  "disconnect this device before removing it": "请先断开设备再删除。",
+  "connect this path through the gateway to a QA SFU":
+    "请将该路径经网关连接到 QA SFU。",
+  "gateway test port is missing or down": "网关测试口不存在或未连接。",
+  "VLAN differs from the gateway interface": "VLAN 和网关实际端口不一致。",
+  "assign the registered client an IPv4 address":
+    "请为已登记终端指定 IPv4 地址。",
+  "client is outside its gateway subnet": "终端地址不在测试子网的可用范围内。",
+  "connect at least one registered client": "请连接至少一台已登记终端。",
+  "gateway port changed or is offline": "网关端口变更或已离线。",
+  "traffic control is disabled on this port": "此端口禁用了流量控制。",
+  "cannot change topology during a run or deployment":
+    "实验或下发期间不能修改拓扑。",
+  "design version not found": "找不到该版本。",
+  "select an earlier design to restore": "请选择更早的版本。",
+  "controller restarted before acknowledgement": "控制器在收到确认之前已重启。",
+  "controller stopped before acknowledgement": "控制器在收到确认之前已停止。",
+  "review the saved configuration and confirm on the connected gateway":
+    "请在网关在线时重新预览保存的配置并确认。",
+  "gateway session or operating mode changed": "网关会话或工作模式已变更。",
+  "gateway reported a different configuration": "网关上报的配置与预期不一致。",
+  "gateway configuration or ports changed": "网关配置或端口已变更。",
+  "no gateway acknowledgement before timeout": "等待网关确认超时。",
+  "gateway configuration changed": "网关配置已变更。",
+  "gateway port preflight failed": "网关接口检查失败，请查看网关日志。",
+  "could not store the gateway policy": "网关无法保存策略。",
+  "could not save deployment": "无法保存下发记录。",
+  "this gateway does not allow that switch operation": "网关未授权此端口切换。",
+  "switch binding differs from the applied policy":
+    "端口映射与已下发策略不一致。",
+  "check the design revision and the 3 to 300 second duration":
+    "请核对版本，时长应为 3 至 300 秒。",
+  "choose two different VLANs with labeled ports on the same switch":
+    "请选择同一交换机上两个不同 VLAN，并填写端口名称。",
+  "both segments must allow the entire link":
+    "源和目标两条链路都需要允许整段测试。",
+  "preview and confirm the VLAN change": "请重新预览并确认 VLAN 变更。",
+  "edit device wiring in the network designer": "请到“设备与拓扑”中编辑接线。",
+  "invalid or oversized JSON request, or unsupported field":
+    "JSON 请求无效、过大或包含不支持的字段。",
   // Physical test network and gateway status.
   "Physical network ↗": "物理网络 ↗",
   "Preview on hardware ↗": "物理网络预览 ↗",

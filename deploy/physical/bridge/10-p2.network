@@ -1,0 +1,15 @@
+[Match]
+Name=enp3s0
+
+[Network]
+Bridge=bridge0
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+
+[Bridge]
+Isolated=yes
+
+[BridgeVLAN]
+PVID=120
+EgressUntagged=120

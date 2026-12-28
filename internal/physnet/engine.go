@@ -19,6 +19,8 @@ import (
 // Engine owns at most one pair of IFBs. The test port retains its root queue;
 // only matching IPv4 traffic enters the separate ingress and egress devices.
 type Engine struct {
+	bridge      *LinuxBridge
+	moving      *accessRecord
 	mu          sync.Mutex
 	ports       map[string]Port
 	server, dir string
@@ -147,6 +149,9 @@ func (e *Engine) Apply(ctx context.Context, t Target, up, down scenario.Profile)
 		return err
 	}
 	profiles := [2]scenario.Profile{up, down}
+	if e.lock != nil && e.active == nil {
+		return errors.New("a switch test is active")
+	}
 	if e.active != nil && t != e.active.Target {
 		return errors.New("another target is active")
 	}
@@ -162,7 +167,7 @@ func (e *Engine) Apply(ctx context.Context, t Target, up, down scenario.Profile)
 		if err = e.acquire(); err != nil {
 			return err
 		}
-		if _, err = os.Lstat(e.path()); !errors.Is(err, os.ErrNotExist) {
+		if !e.journalsClear() {
 			return errors.New("recover the saved gateway lease before starting another run")
 		}
 		var device link

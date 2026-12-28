@@ -21,11 +21,12 @@ type Port struct {
 }
 
 type Config struct {
-	Ports    []Port `json:"ports"`
-	Server   string `json:"server"`
-	UDP      int    `json:"udp"`
-	TCP      int    `json:"tcp"`
-	StateDir string `json:"-"`
+	Bridge   *LinuxBridge `json:"bridge,omitempty"`
+	Ports    []Port       `json:"ports"`
+	Server   string       `json:"server"`
+	UDP      int          `json:"udp"`
+	TCP      int          `json:"tcp"`
+	StateDir string       `json:"-"`
 }
 
 // Target cannot supply interface names or upstream destinations.
@@ -83,7 +84,12 @@ func New(cfg Config) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Engine{ports: ports, server: cfg.Server, udp: cfg.UDP, tcp: cfg.TCP, dir: dir, run: command}, nil
+	if cfg.Bridge != nil {
+		if err := cfg.Bridge.validate(ports); err != nil {
+			return nil, err
+		}
+	}
+	return &Engine{bridge: cfg.Bridge, ports: ports, server: cfg.Server, udp: cfg.UDP, tcp: cfg.TCP, dir: dir, run: command}, nil
 }
 
 func (e *Engine) target(t Target) (Port, error) {

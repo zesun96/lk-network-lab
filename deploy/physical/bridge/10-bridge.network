@@ -1,0 +1,13 @@
+[Match]
+Name=bridge0
+
+[Network]
+DHCP=no
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+VLAN=qa110
+VLAN=qa120
+
+[BridgeVLAN]
+VLAN=110
+VLAN=120

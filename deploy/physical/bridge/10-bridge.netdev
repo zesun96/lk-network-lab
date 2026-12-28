@@ -1,0 +1,7 @@
+[NetDev]
+Name=bridge0
+Kind=bridge
+
+[Bridge]
+VLANFiltering=yes
+DefaultPVID=none

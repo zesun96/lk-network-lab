@@ -28,6 +28,7 @@ type ControllerConfig struct {
 	Listen string `json:"listen"`
 }
 type GatewayConfig struct {
+	Managed    bool               `json:"managed,omitempty"`
 	Controller string             `json:"controller"`
 	Enabled    bool               `json:"enabled"`
 	Network    physnet.Config     `json:"network"`
@@ -116,12 +117,15 @@ func Pair(dir, addr, server string) error {
 }
 
 func readJSON(path string, out any) error {
+	return readLimitedJSON(path, out, 1<<20)
+}
+func readLimitedJSON(path string, out any, limit int64) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	if info, err := f.Stat(); err != nil || info.Size() > 1<<20 {
+	if info, err := f.Stat(); err != nil || info.Size() > limit {
 		return errors.New("invalid configuration file")
 	}
 	return decode(f, out)

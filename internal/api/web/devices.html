@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title data-i18n>Devices &amp; topology · LiveKit</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="devices.css" />
+    <script type="module" src="devices.js"></script>
+  </head>
+  <body>
+    <header>
+      <div data-i18n class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M8 12 18 6l10 6v12l-10 6-10-6Z M8 12l10 6 10-6M18 18v12" />
+          <circle cx="18" cy="18" r="3" /></svg
+        >Network lab <small>LIVEKIT</small>
+      </div>
+      <span data-i18n role="status" id="health">Connecting</span>
+      <a data-i18n href="./" id="scenes">Scenario editor</a>
+      <a data-i18n href="physical.html" id="traffic">Traffic control</a>
+      <select data-i18n id="language" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <h1 data-i18n>Devices &amp; topology</h1>
+          <div class="row sub">
+            <span id="revision"></span
+            ><span class="badge" id="sync-state"></span>
+          </div>
+        </div>
+        <div class="row actionbar">
+          <button id="history" disabled data-i18n>Version history</button>
+          <button id="save" disabled data-i18n>Save design</button>
+          <button id="review" class="primary" disabled data-i18n>
+            Review &amp; deploy
+          </button>
+        </div>
+      </div>
+      <div id="notice" hidden role="alert"></div>
+      <div id="stale" class="row warn" hidden>
+        <span id="stale-info"></span
+        ><button class="push" id="refresh" data-i18n>
+          Reload saved design
+        </button>
+      </div>
+      <div id="job" class="row" hidden>
+        <span class="pulse"></span><b id="job-name"></b
+        ><span id="job-time"></span
+        ><progress id="progress" value="0" max="1"></progress
+        ><button id="stop" class="danger push" data-i18n>Stop</button>
+      </div>
+      <div id="content" hidden>
+        <section class="panel studio">
+          <div class="canvas-wrap">
+            <div class="row toolbar">
+              <button id="new" class="accent" data-i18n>＋ Add device</button>
+              <button id="connect" data-i18n>Connect</button>
+              <button id="templates" data-i18n>Templates</button>
+              <button id="arrange" data-i18n>Auto layout</button>
+              <div class="row zoom push">
+                <button
+                  data-i18n
+                  id="undo"
+                  title="Undo"
+                  aria-label="Undo"
+                  disabled
+                >
+                  ↶
+                </button>
+                <button
+                  data-i18n
+                  id="redo"
+                  title="Redo"
+                  aria-label="Redo"
+                  disabled
+                >
+                  ↷
+                </button>
+                <button
+                  data-i18n
+                  id="less"
+                  title="Zoom out"
+                  aria-label="Zoom out"
+                >
+                  −
+                </button>
+                <button
+                  data-i18n
+                  id="fit"
+                  title="Fit view"
+                  aria-label="Fit view"
+                >
+                  Fit
+                </button>
+                <button
+                  data-i18n
+                  id="more"
+                  title="Zoom in"
+                  aria-label="Zoom in"
+                >
+                  ＋
+                </button>
+              </div>
+            </div>
+            <div id="viewport">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                id="diagram"
+                data-i18n
+                aria-label="Network topology"
+                role="group"
+              >
+                <g id="cables"></g>
+                <g id="nodes"></g>
+              </svg>
+            </div>
+            <div class="row bottom-bar">
+              <span id="help"></span>
+              <select
+                data-i18n
+                id="mode"
+                class="push"
+                aria-label="Layout label"
+                title="Layout label"
+              ></select>
+            </div>
+          </div>
+          <div id="inspector">
+            <div id="detail"></div>
+            <div id="detail-buttons"></div>
+          </div>
+        </section>
+        <section class="panel resources">
+          <div class="row panel-head">
+            <div class="tabs">
+              <button id="tab-devices" class="active" data-i18n>
+                Devices <span id="count-devices"></span>
+              </button>
+              <button id="tab-wires" data-i18n>
+                Connections <span id="count-wires"></span>
+              </button>
+              <button id="tab-events" data-i18n>Deployments</button>
+            </div>
+            <div class="push row data-tools">
+              <button class="text" id="import" data-i18n>Import design</button
+              ><input
+                type="file"
+                id="file"
+                hidden
+                accept=".json,application/json"
+              />
+              <button class="text" id="export" data-i18n>Export design</button>
+            </div>
+          </div>
+          <div id="filters" class="row">
+            <input
+              data-i18n
+              id="search"
+              type="search"
+              aria-label="Search devices"
+              placeholder="Search name, model, IP or SSID"
+              autocomplete="off"
+            />
+            <select
+              id="filter-kind"
+              data-i18n
+              aria-label="Device type"
+            ></select>
+            <button id="clear-search" class="text" data-i18n>
+              Reset filters
+            </button>
+            <span class="push sub" id="matches"></span>
+          </div>
+          <div class="scroll" id="rows"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="template-dialog" aria-labelledby="template-title">
+      <form id="template-form">
+        <div class="panel-head">
+          <h2 id="template-title" data-i18n>Start from a template</h2>
+        </div>
+        <div class="form-body">
+          <div id="template-list"></div>
+          <p class="warn" data-i18n>
+            This replaces your draft. You can undo it. New connections start in
+            monitor-only mode.
+          </p>
+          <p id="template-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" data-close class="push" data-i18n>
+            Cancel
+          </button>
+          <button id="use-template" class="primary" data-i18n>
+            Use template
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="asset-dialog" aria-labelledby="asset-title">
+      <form id="asset-form">
+        <div class="panel-head"><h2 id="asset-title"></h2></div>
+        <div class="form-body">
+          <div class="fields">
+            <label data-i18n
+              >Device type<select id="kind" required></select
+            ></label>
+            <label data-i18n
+              >Device ID<input
+                id="device-id"
+                required
+                maxlength="20"
+                pattern="[a-z][a-z0-9\-]{0,19}"
+                autocomplete="off"
+            /></label>
+            <label data-i18n
+              >Device name<input
+                id="device-name"
+                required
+                maxlength="64"
+                autocomplete="off"
+            /></label>
+            <label data-i18n
+              >Model<input id="model" maxlength="64" autocomplete="off"
+            /></label>
+            <label
+              ><span id="ip-title"></span
+              ><input
+                id="address"
+                maxlength="15"
+                autocomplete="off"
+                placeholder="10.61.10.20"
+            /></label>
+            <label data-i18n id="ssid-label"
+              >SSID<input id="ssid" maxlength="64" autocomplete="off"
+            /></label>
+            <label class="both" data-i18n
+              >Notes<input
+                id="notes"
+                maxlength="512"
+                autocomplete="off"
+                data-i18n
+                placeholder="Location or firmware version. Do not enter credentials."
+            /></label>
+          </div>
+          <p class="sub" data-i18n>
+            Use a unique lowercase ID with letters, digits or hyphens. Device
+            addresses are labels. A client IP is also used to select QA traffic.
+          </p>
+          <p id="asset-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" data-close class="push" data-i18n>Cancel</button
+          ><button id="asset-apply" class="primary" data-i18n>
+            Apply to draft
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="wire-dialog" aria-labelledby="wire-title">
+      <form id="wire-form">
+        <div class="panel-head">
+          <h2 id="wire-title" data-i18n>Connect devices</h2>
+        </div>
+        <div class="form-body">
+          <div class="fields">
+            <label data-i18n
+              >From device<select id="from" required></select
+            ></label>
+            <label data-i18n
+              >Upstream device<select id="to" required></select
+            ></label>
+            <label data-i18n
+              >Local port<input
+                id="outlet"
+                maxlength="64"
+                data-i18n
+                placeholder="Optional"
+            /></label>
+            <label data-i18n
+              >Upstream port<input
+                id="socket"
+                maxlength="64"
+                data-i18n
+                placeholder="Optional"
+            /></label>
+          </div>
+          <label class="check" id="binding-row" data-i18n
+            ><input type="checkbox" id="bound" />Map this connection to a
+            gateway test port</label
+          >
+          <div id="binding" class="fields">
+            <label data-i18n
+              >Gateway port ID<input
+                id="link"
+                required
+                maxlength="20"
+                pattern="[a-z][a-z0-9\-]{0,19}"
+                list="port-list"
+                placeholder="a"
+            /></label>
+            <datalist id="port-list"></datalist>
+            <label data-i18n
+              >VLAN (0 = untagged)<input
+                id="vlan"
+                type="number"
+                required
+                min="0"
+                max="4094"
+            /></label>
+            <label data-i18n
+              >Traffic control scope<select id="scope"></select
+            ></label>
+            <label data-i18n
+              >Max duration (s)<input
+                type="number"
+                min="3"
+                max="300"
+                id="limit"
+                required
+            /></label>
+          </div>
+          <p id="wire-tip" class="sub" data-i18n>
+            Use one control point per path. Leave both port labels empty for a
+            wireless connection.
+          </p>
+          <p id="wire-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" id="disconnect" class="danger" data-i18n>
+            Disconnect</button
+          ><button type="button" data-close class="push" data-i18n>
+            Cancel</button
+          ><button id="wire-apply" class="primary" data-i18n>
+            Apply to draft
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="review-dialog" aria-labelledby="review-title">
+      <div class="panel-head">
+        <h2 id="review-title" data-i18n>Gateway configuration</h2>
+        <span id="review-revision" class="badge"></span>
+      </div>
+      <div class="form-body">
+        <p data-i18n>
+          Deploy access rules and duration limits to the paired gateway. This
+          does not start a test or write switch and Wi-Fi settings.
+        </p>
+        <div class="scroll" id="changes"></div>
+        <div id="issues" class="warn"></div>
+        <details id="reported-ports" hidden>
+          <summary data-i18n>Gateway ports and allowed VLAN changes</summary>
+          <div id="reported" class="scroll"></div>
+          <p class="sub" data-i18n>
+            Port IDs and VLANs come from the gateway. Access port labels come
+            from its local configuration. Check the physical wiring separately.
+          </p>
+        </details>
+        <details>
+          <summary data-i18n>Wiring checklist</summary>
+          <div id="checklist" class="scroll"></div>
+        </details>
+        <details>
+          <summary data-i18n>Gateway policy JSON</summary>
+          <pre id="policy"></pre>
+        </details>
+        <label class="check" data-i18n id="confirm-row"
+          ><input type="checkbox" id="verified" />I verified the gateway ports,
+          scope and affected clients.</label
+        >
+        <p id="deploy-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="row form-actions">
+        <button data-close data-i18n>Close</button
+        ><button id="policy-export" class="push" data-i18n>Download JSON</button
+        ><button class="primary" id="deploy" disabled data-i18n>
+          Deploy to gateway
+        </button>
+      </div>
+    </dialog>
+    <dialog id="move-dialog" aria-labelledby="move-title">
+      <form id="move-form">
+        <div class="panel-head">
+          <h2 id="move-title" data-i18n>Temporary VLAN change</h2>
+        </div>
+        <div class="form-body">
+          <p class="sub" data-i18n>
+            Only a locally authorized Linux bridge port can move. The gateway
+            restores its original VLAN when the timer or lease expires.
+          </p>
+          <div class="fields">
+            <label data-i18n
+              >Access port<select id="move-from" required></select
+            ></label>
+            <label data-i18n
+              >Destination VLAN<select id="move-to" required></select
+            ></label>
+            <label data-i18n
+              >Duration (s)<input
+                id="move-time"
+                type="number"
+                value="20"
+                required
+                min="3"
+                max="300"
+            /></label>
+            <button id="move-preview" data-i18n>Preview change</button>
+          </div>
+          <div id="move-details" hidden></div>
+          <label id="move-check" class="check" hidden data-i18n
+            ><input id="move-verified" type="checkbox" />All users on this port
+            may disconnect. I verified the port and the recovery time.</label
+          >
+          <p id="move-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button type="button" data-close data-i18n>Cancel</button
+          ><button
+            type="button"
+            id="move-rehearse"
+            class="push"
+            data-i18n
+            disabled
+          >
+            Start rehearsal</button
+          ><button
+            type="button"
+            class="danger"
+            id="move-apply"
+            data-i18n
+            disabled
+          >
+            Move port
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="versions-dialog" aria-labelledby="versions-title">
+      <div class="panel-head">
+        <h2 id="versions-title" data-i18n>Version history</h2>
+      </div>
+      <div class="form-body">
+        <p data-i18n>
+          Restoring a version saves a new design. Review it before deploying.
+        </p>
+        <div id="versions" class="scroll"></div>
+        <p class="error" id="version-error" role="alert" hidden></p>
+      </div>
+      <div class="row form-actions">
+        <button class="push" data-close data-i18n>Close</button>
+      </div>
+    </dialog>
+    <dialog id="ask-dialog" aria-labelledby="ask-title">
+      <div class="panel-head"><h2 id="ask-title"></h2></div>
+      <div class="form-body"><p id="ask-body"></p></div>
+      <div class="row form-actions">
+        <button id="cancel" class="push" data-i18n>Cancel</button
+        ><button id="ok" class="danger"></button>
+      </div>
+    </dialog>
+  </body>
+</html>
