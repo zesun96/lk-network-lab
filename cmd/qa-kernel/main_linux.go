@@ -23,6 +23,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"lk-network-lab/internal/kernel"
+	"lk-network-lab/internal/netem"
 )
 
 const (
@@ -38,7 +39,17 @@ var fixedEnv = []string{"PATH=/usr/sbin:/usr/bin", "LANG=C", "HOME=/tmp", "GOMAX
 func main() {
 	role := flag.String("role", "service", "service, trial or endpoint")
 	uid := flag.Int("uid", 0, "allowed unprivileged portal UID")
+	check := flag.Bool("check-loss", false, "print the 3 percent loss, mean burst 4 calibration arguments without opening a socket")
 	flag.Parse()
+	if *check {
+		if err := json.NewEncoder(os.Stdout).Encode(struct {
+			Args      []string `json:"args"`
+			ActiveTCP bool     `json:"activeTCP"`
+		}{netem.Loss(3, 4), activeTCP == "enabled"}); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	var err error
 	switch *role {
 	case "service":

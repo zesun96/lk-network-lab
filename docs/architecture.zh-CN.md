@@ -1,5 +1,7 @@
 # LiveKit 观测与测试网络
 
+[五阶段交付计划与验收进度](roadmap.zh-CN.md)
+
 [日常测试与压测](qa-network.zh-CN.md) · [Linux 隔离拓扑](linux-topology.zh-CN.md) · [浏览器实验室](guide.zh-CN.md) · [实测容量](capacity-check.zh-CN.md) · [安装与 API](qa.md)
 
 2026-12-27，Linux 测试机已部署常驻 QA 服务和按需启动的内核实验执行器。业务观测、QA 测试、浏览器回归和内核实验有各自的数据边界。它们可以交换脱敏场景，不需要把客户的媒体、入会密钥或整份日志搬进测试网络。
