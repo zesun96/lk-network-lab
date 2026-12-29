@@ -4,8 +4,21 @@ const chinese = {
   "Observed group": "多人网络观测",
   "Shared link": "共享出口带宽",
   "Independent paths": "独立链路",
-  "{n} bidirectional clients in selection order. Reference metrics below are for u1. Timestamps use the same window without clock correction.":
-    "按选择顺序生成 {n} 个双向客户端。以下参考指标属于第一位参与者 u1。时间使用同一窗口，未校准各设备时钟。",
+  "{n} bidirectional clients in selection order. Reference metrics below are for u1.":
+    "按选择顺序生成 {n} 个双向客户端。以下参考指标属于第一位参与者 u1。",
+  "Original timestamps retained.": "保留原始时间戳。",
+  " Align client clocks to the collector": " 以采集器时间校正客户端时钟",
+  "Applied client clock corrections": "已应用的客户端时钟校正",
+  "{shift} ± {error} ms from {count} measurements": "{shift} ± {error} 毫秒，共 {count} 次测量",
+  "SFU timestamps and the uploaded capture are unchanged.": "SFU 时间戳和导入的原始轨迹保持不变。",
+  "clock alignment requires known event sources": "校时需要标明事件来源的轨迹。",
+  "clock measurement is invalid or exceeds ten seconds": "校时记录无效或设备时间偏差超过 10 秒。",
+  "clock measurements disagree; export a shorter stable interval": "时钟测量结果不一致，请缩小时间窗并选择稳定的区间。",
+  "clock measurements do not cover the capture": "校时记录未覆盖所选轨迹，请缩短时间窗。",
+  "need two independent clock measurements per client with uncertainty at most 125 ms": "每位参与者至少需要两次独立校时，单次误差上限为 125 毫秒。",
+  "clock correction moves events outside the capture; export a wider window": "校正后有事件超出轨迹边界，请扩大导出的时间窗。",
+  "clock correction must cover every participant": "校正信息必须覆盖所有参与者。",
+  "invalid clock correction": "校正信息无效。",
   "expected 2 or 3 aligned traces": "请选择时间对齐的两到三份轨迹",
   "invalid shared capacity": "共享带宽超出范围",
   "traces must share a complete window of at most 12000 rows":
@@ -959,7 +972,11 @@ export const { t, locale, bindLanguage, labels } = createTranslator(chinese);
 
 // These messages can also come from existing lab servers.
 export function serverMessage(message) {
-  if (locale() !== "en") return message;
+  if (locale() !== "en") {
+    const match = /^participant ([1-3]): (.+)$/.exec(message);
+    if (match) return "参与者 u" + match[1] + " · " + t(match[2]);
+    return t(message);
+  }
   return (
     Object.keys(chinese).find((key) => chinese[key] === message) ?? message
   );

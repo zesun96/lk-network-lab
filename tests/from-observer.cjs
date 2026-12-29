@@ -4,6 +4,7 @@ const { chromium } = require("../../client-sdk-js/node_modules/playwright");
 const { setTimeout: delay } = require("node:timers/promises");
 async function main() {
   const root = new URL(process.env.OBSERVER_CONSOLE);
+  const align = process.argv.includes("--align-clocks");
   if (process.env.LAB_EXERCISE !== "1")
     throw Error("Requires an idle dedicated lab and LAB_EXERCISE=1");
   const get = async (path) => {
@@ -15,7 +16,7 @@ async function main() {
   };
   const from = Date.now() - 3 * 3600000;
   const rooms = (await get("api/report?from=" + from)).Rooms;
-  const room = rooms.find(
+  const room = rooms.sort((a, b) => b.Last - a.Last).find(
     (r) => /^lm-m-obs-cascade-\d+$/.test(r.Name) && r.ClientJoins === 2,
   );
   assert.ok(
@@ -71,7 +72,7 @@ async function main() {
     assert.equal(trace.format, "lk-traces-v1");
     assert.equal(trace.traces.length, 2);
     assert.ok(
-      !/PA_|RM_|TR_|Collector probe|md1_|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|Bearer /.test(
+      !/PA_|RM_|TR_|Collector probe|m[cd]1_|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+|Bearer /.test(
         JSON.stringify(trace),
       ),
     );
@@ -84,12 +85,23 @@ async function main() {
       ),
     );
     await page.selectOption("#shared-kbps", "2048");
+    assert.ok(!independent.reference.alignment);
+    if (align) {
+      assert.ok(trace.traces.every((t) => t.rows.filter((p) => p.kind === "clockSync").length >= 2));
+      await page.check("#align-clocks");
+    }
     const refit = page.waitForResponse((r) =>
       r.url().includes("/api/derive-group"),
     );
     await page.click("#fit");
     const fitted = await (await refit).json();
+    assert.ok(!fitted.error, fitted.error);
     assert.ok(fitted.peers.every((p) => p.path.at(-1) === "shared"));
+    if (align) {
+      assert.equal(fitted.reference.alignment.length, 2);
+      await page.getByTestId("clock-alignment").waitFor();
+      console.log("Client clock corrections", JSON.stringify(fitted.reference.alignment));
+    }
     console.log(
       "Sanitized traces",
       trace.traces.map((t) => t.rows.length),
@@ -99,7 +111,7 @@ async function main() {
       fitted.durationMs,
     );
     await page.click("#tab-cases");
-    const label = "Mesh control " + Date.now();
+    const label = (align ? "Mesh clock alignment " : "Mesh control ") + Date.now();
     await page.fill("#case-title", label);
     await page.fill("#case-limit", "2000");
     await page.click("#case-create button");
@@ -124,6 +136,7 @@ async function main() {
       await delay(1000);
     }
     const final = await get(resultURL);
+    if (align) assert.deepEqual(final.scenario.reference.alignment, fitted.reference.alignment);
     const outcome = final.trials[0];
     console.log(
       "Real grouped case",

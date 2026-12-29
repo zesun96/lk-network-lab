@@ -125,6 +125,7 @@ function renderPlan(record, focus) {
  <label class="check"><input type="checkbox" id="estimate" ${trace.options.estimateInterruptions ? "checked" : ""}>${tr(" Infer short outages from paired reconnect events")}</label>
  <label class="check"><input type="checkbox" id="rate" ${trace.options.estimateRate ? "checked" : ""}>${tr(" Limit throughput to the estimated bandwidth")}</label>
  <label class="check"><input type="checkbox" id="handoff" ${trace.options.handoffs ? "checked" : ""}>${tr(" Switch route and port on Wi-Fi / cellular handoff")}</label>
+ <label class="check"><input type="checkbox" id="align-clocks" ${trace.options.alignClocks ? "checked" : ""}>${tr(" Align client clocks to the collector")}</label>
  <label class="check">${tr("Sample interval")}<select id="step">${[0, 250, 500, 1000, 2000, 5000].map((v) => `<option value="${v}" ${v === (trace.options.stepMs || 0) ? "selected" : ""}>${v ? v + " ms" : tr("Auto")}</option>`).join("")}</select></label>
  ${trace.trace.format === "lk-traces-v1" ? `<label class="check">${tr("Shared link")} <select id="shared-kbps">${[0, 512, 1024, 2048, 4096, 8192].map((v) => `<option value="${v}" ${v === (trace.sharedKbps || 0) ? "selected" : ""}>${v ? v + " kbit/s" : tr("Independent paths")}</option>`).join("")}</select></label>` : ""}
  <button id="fit">${tr("Refit")}</button><button id="download-trace">${tr("Download trace")}</button>
@@ -333,6 +334,7 @@ function changeLanguage() {
     "estimate",
     "rate",
     "handoff",
+    "align-clocks",
     "step",
     "observed-peer",
     "shared-kbps",
@@ -554,6 +556,7 @@ document.addEventListener(
           estimateInterruptions: $("estimate").checked,
           estimateRate: $("rate").checked,
           handoffs: $("handoff").checked,
+          alignClocks: $("align-clocks").checked,
           stepMs: Number($("step").value),
         };
         await fit();

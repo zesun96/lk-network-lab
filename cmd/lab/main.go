@@ -201,6 +201,7 @@ func derive(f *flag.FlagSet, args []string) error {
 	f.BoolVar(&opts.Handoffs, "handoffs", false, "Model explicit Wi-Fi/cellular transitions as path and UDP port changes")
 	f.IntVar(&opts.Step, "step-ms", 0, "Fit interval in milliseconds (0 chooses from observed sample cadence)")
 	f.BoolVar(&opts.EstimateRate, "estimate-rate", false, "Use estimated available transport bandwidth as a rate cap")
+	f.BoolVar(&opts.AlignClocks, "align-clocks", false, "Align each client to the collector using independent clock observations")
 	f.StringVar(&sel.Room, "room", "", "Room SID for JSONL")
 	f.StringVar(&sel.Peer, "peer", "", "Participant SID for JSONL, or peer ID for trial JSON")
 	f.Int64Var(&sel.From, "from", 0, "JSONL window start in Unix milliseconds")
@@ -261,6 +262,9 @@ func derive(f *flag.FlagSet, args []string) error {
 		return errors.New("-shared-kbps requires an aligned group capture")
 	}
 	if *logs {
+		if opts.AlignClocks {
+			return errors.New("-align-clocks requires an Observer trace without merged logs")
+		}
 		if f.NArg() < 1 {
 			return errors.New("provide at least one JSONL file")
 		}

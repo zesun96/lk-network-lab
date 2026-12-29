@@ -64,17 +64,26 @@ type Mark struct {
 	Event string `json:"event"`
 }
 
+// ClockAlignment describes a constant correction applied only to client rows.
+// Entries are ordered by participant selection and contain no device IDs.
+type ClockAlignment struct {
+	Shift       int64 `json:"shiftMs"`
+	Uncertainty int64 `json:"uncertaintyMs"`
+	Samples     int   `json:"samples"`
+}
+
 // Reference records measured evidence. These values never force SDK events.
 type Reference struct {
-	GroupSize     int    `json:"groupSize,omitempty"`
-	Step          int    `json:"stepMs,omitempty"`
-	Handoffs      int    `json:"handoffs,omitempty"`
-	Lead          int    `json:"leadMs"`
-	Duration      int    `json:"durationMs"`
-	Marks         []Mark `json:"marks,omitempty"`
-	EstimatedRate bool   `json:"estimatedRate,omitempty"`
-	Clock         int64  `json:"clockMs,omitempty"`
-	Uncertainty   int64  `json:"uncertaintyMs,omitempty"`
+	Alignment     []ClockAlignment `json:"alignment,omitempty"`
+	GroupSize     int              `json:"groupSize,omitempty"`
+	Step          int              `json:"stepMs,omitempty"`
+	Handoffs      int              `json:"handoffs,omitempty"`
+	Lead          int              `json:"leadMs"`
+	Duration      int              `json:"durationMs"`
+	Marks         []Mark           `json:"marks,omitempty"`
+	EstimatedRate bool             `json:"estimatedRate,omitempty"`
+	Clock         int64            `json:"clockMs,omitempty"`
+	Uncertainty   int64            `json:"uncertaintyMs,omitempty"`
 
 	Points          int     `json:"points"`
 	HighRate        int     `json:"highRate"`
@@ -150,6 +159,14 @@ func (p Plan) Validate() error {
 	if r := p.Reference; r != nil {
 		if r.GroupSize != 0 && r.GroupSize != 2 && r.GroupSize != 3 {
 			return errors.New("invalid reference group size")
+		}
+		if len(r.Alignment) > 0 && len(r.Alignment) != max(1, r.GroupSize) {
+			return errors.New("clock correction must cover every participant")
+		}
+		for _, a := range r.Alignment {
+			if a.Shift < -10000 || a.Shift > 10000 || a.Uncertainty < 1 || a.Uncertainty > 130 || a.Samples < 2 || a.Samples > 12000 {
+				return errors.New("invalid clock correction")
+			}
 		}
 		if r.Step < 0 || r.Step > 5000 || r.Handoffs < 0 || r.Handoffs > MaxChanges || r.Duration < 1 || r.Duration > MaxDuration || r.Lead < 0 || r.Lead > p.Duration-r.Duration || len(r.Marks) > 512 || r.MissingMs < 0 || r.MissingMs > r.Duration || r.Points < 0 || r.Points > 12000 || r.HighRate < 0 || r.HighRate > r.Points || r.PeakLoss < 0 || r.PeakLoss > 100 || r.PeakRTT < 0 || r.PeakJitter < 0 || r.MaxFreeze < 0 || r.Recovery < 0 || r.Reconnects < 0 || r.Inferred < 0 || r.ExplicitOutages < 0 {
 			return errors.New("invalid reference or scenario shorter than capture")

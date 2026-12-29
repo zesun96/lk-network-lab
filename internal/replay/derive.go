@@ -32,6 +32,7 @@ type Trace struct {
 	Rows     []Point `json:"rows"`
 }
 type Options struct {
+	AlignClocks           bool `json:"alignClocks"`
 	Handoffs              bool `json:"handoffs"`
 	Step                  int  `json:"stepMs"`
 	EstimateInterruptions bool `json:"estimateInterruptions"`
@@ -126,6 +127,14 @@ func Derive(trace Trace, opts Options) (scenario.Plan, error) {
 	rows := slices.Clone(trace.Rows)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].At < rows[j].At })
 	ref := &scenario.Reference{}
+	if opts.AlignClocks {
+		correction, err := alignClient(rows, int64(trace.Duration))
+		if err != nil {
+			return none, err
+		}
+		ref.Alignment = []scenario.ClockAlignment{correction}
+		sort.SliceStable(rows, func(i, j int) bool { return rows[i].At < rows[j].At })
+	}
 	// Retain lead-in and a recovery tail without exceeding the runner limit.
 	lead := min(2500, scenario.MaxDuration-trace.Duration)
 	plan := scenario.Base("Observed network", min(scenario.MaxDuration, max(12000, lead+trace.Duration+7000)))
@@ -161,7 +170,7 @@ func Derive(trace Trace, opts Options) (scenario.Plan, error) {
 			if p.Detail.Freeze >= 200 {
 				mark(at, "freeze")
 			}
-			if p.Detail.Uncertainty > 0 && (ref.Uncertainty == 0 || p.Detail.Uncertainty < ref.Uncertainty) {
+			if !opts.AlignClocks && p.Detail.Uncertainty > 0 && (ref.Uncertainty == 0 || p.Detail.Uncertainty < ref.Uncertainty) {
 				ref.Clock, ref.Uncertainty = p.Detail.Clock, p.Detail.Uncertainty
 			}
 		}

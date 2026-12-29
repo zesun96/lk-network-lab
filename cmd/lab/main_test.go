@@ -54,9 +54,24 @@ func TestDeriveAlignedGroup(t *testing.T) {
 	if err != nil || len(plan.Peers) != 2 || plan.Links[len(plan.Links)-1].Up.Rate != 2500 {
 		t.Fatalf("plan: %+v, error: %v", plan, err)
 	}
-	for _, opt := range [][]string{{"-logs"}, {"-peer", "one"}, {"-shared-kbps", "60"}} {
+	for _, opt := range [][]string{{"-logs"}, {"-peer", "one"}, {"-shared-kbps", "60"}, {"-align-clocks"}} {
 		if err = execute(t.Context(), append(args, opt...)); err == nil {
 			t.Fatal(opt)
 		}
+	}
+	for _, at := range []int64{1000, 5000} {
+		p := replay.Point{Row: result.Row{At: at, Origin: "client", Kind: "clockSync"}}
+		p.Detail.Clock, p.Detail.Uncertainty = 420, 6
+		measurement.Rows = append(measurement.Rows, p)
+	}
+	if err = save(capture, replay.Group{Format: "lk-traces-v1", Duration: measurement.Duration, Traces: []replay.Trace{measurement, measurement}}); err != nil {
+		t.Fatal(err)
+	}
+	if err = execute(t.Context(), append(args, "-align-clocks")); err != nil {
+		t.Fatal(err)
+	}
+	plan, err = load(file, 0)
+	if err != nil || len(plan.Reference.Alignment) != 2 || plan.Reference.Alignment[1].Shift != 420 {
+		t.Fatal(err)
 	}
 }

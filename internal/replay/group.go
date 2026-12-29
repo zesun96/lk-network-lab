@@ -43,6 +43,8 @@ func DeriveGroup(g Group, opts Options, sharedKbps int) (scenario.Plan, error) {
 			p.Duration = part.Duration
 			p.Reference = part.Reference
 			p.Reference.GroupSize = len(g.Traces)
+		} else if opts.AlignClocks {
+			p.Reference.Alignment = append(p.Reference.Alignment, part.Reference.Alignment...)
 		}
 		if part.Duration != p.Duration || part.Reference.Lead != p.Reference.Lead {
 			return empty, errors.New("inconsistent trace time alignment")

@@ -35,7 +35,8 @@ export function reference(r, q) {
     )
     .join("");
   return `<div class="reference">
- ${r.groupSize ? `<p>${tr("{n} bidirectional clients in selection order. Reference metrics below are for u1. Timestamps use the same window without clock correction.", { n: Number(r.groupSize) })}</p>` : ""}
+ ${r.groupSize ? `<p>${tr("{n} bidirectional clients in selection order. Reference metrics below are for u1.", { n: Number(r.groupSize) })} ${!r.alignment?.length ? tr("Original timestamps retained.") : ""}</p>` : ""}
+ ${r.alignment?.length ? `<div data-testid="clock-alignment"><strong>${tr("Applied client clock corrections")}</strong><ul>${r.alignment.map((a,i) => `<li>${r.groupSize ? "u"+(i+1)+" · " : ""}${tr("{shift} ± {error} ms from {count} measurements", {shift:Number(a.shiftMs), error:Number(a.uncertaintyMs), count:Number(a.samples)})}</li>`).join("")}</ul><p>${tr("SFU timestamps and the uploaded capture are unchanged.")}</p></div>` : ""}
  <div class="row"><h2>${tr("Trace details")}</h2><span class="badge">${seconds(r.durationMs)}</span><span class="sub">${tr("Lead-in ")}${seconds(r.leadMs)}${tr(" · Interval ")}${r.stepMs || 1000} ms · ${r.points}${tr(" samples · High-rate samples ")}${r.highRate}${tr(" total")}</span></div>
  <div class="stats">
  ${stat(tr("Peak RTT"), ms(r.peakRtt))}${stat(tr("Peak jitter"), ms(r.peakJitter))}${stat(tr("Peak packet loss"), number(r.peakLoss, 2) + "%")}

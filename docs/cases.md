@@ -20,6 +20,16 @@ Incomplete evidence includes a mismatched build or scenario, a partial recording
 
 An aligned export covers 2–3 peers, up to 300 seconds and 12,000 total rows. Capture timestamps retain device clock uncertainty. Review active subscriptions and network paths manually. This runner cannot infer the exact radio conditions, packets or room topology from aggregate statistics.
 
+## Align device clocks
+
+The default fit keeps the recorded times. With client 1.7.0 or later, set `reportClockSync: true` when installing the Observer watcher. The paired LAN test pages already enable it. Include a margin before and after the incident. Select **Align client clocks to the collector** and **Refit**. Check the adjustment, uncertainty and number of measurements for each peer in **Trace details**. Corrections survive saving a case. Exporting the original trace still returns the unmodified measurements.
+
+Each participant needs at least two independent `clockSync` replies at least one second apart. Each useful reply has uncertainty of 1–125 ms. Ignore slower replies. Estimates repeated on several media tracks cannot substitute for these replies. The outer observations must be within 30 seconds of the client's first and last events. Gaps between accepted measurements cannot exceed 60 seconds.
+
+Lab intersects the estimated offset ranges with a 5 ms allowance for rounding and short-term clock drift. The midpoint is added to client timestamps only. Offsets beyond ±10 seconds, disjoint ranges and corrections that move events outside the capture fail the fit. Narrow an unstable interval or expand the edges of a clipped export. Keep the original fit when evidence is insufficient. SFU hosts still need synchronized clocks. Events closer than the combined uncertainties may be in either order.
+
+On the CLI add `-align-clocks` to `lab derive -in ...` for a single or grouped Observer capture. The JSON option for `POST /api/derive` and `POST /api/derive-group` is `options.alignClocks`. The scenario stores `reference.alignment` in selection order. Raw log merging cannot be combined with this option.
+
 ## Offline and HTTP use
 
 ```sh

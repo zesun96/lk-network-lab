@@ -47,7 +47,7 @@ async function main() {
       process.env.LAB_BROWSER ||
       "C:/Program Files/Google/Chrome/Application/chrome.exe";
     local = spawn(
-      "bin/lab.exe",
+      process.env.LAB_EXE || "bin/lab.exe",
       [
         "serve",
         "-addr",
@@ -308,9 +308,30 @@ async function main() {
       buffer: Buffer.from(JSON.stringify(fixture)),
     });
     await loc("#capture .reference").waitFor();
+    await loc("#align-clocks").check();
+    await click("#fit");
+    await page.getByText(/每位参与者至少需要两次独立校时/).waitFor();
+    assert.equal(await page.getByTestId("clock-alignment").count(), 0);
+    const timed = structuredClone(fixture);
+    for (const at of [1200, 7200])
+      timed.rows.push({ at, origin: "client", kind: "clockSync",
+        detail: { clockMs: -1000, uncertaintyMs: 4 } });
+    const imported = page.waitForResponse((r) => r.url().endsWith("/api/derive") && r.ok());
+    await loc("#upload").setInputFiles({
+      name: "timed.json", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(timed)),
+    });
+    await imported;
+    await page.waitForFunction(() => !document.querySelector("#align-clocks").checked);
+    await loc("#align-clocks").check();
     await loc("#rate").check();
     await click("#fit");
     await page.getByText(/已将 WebRTC 估计带宽/).waitFor();
+    const adjusted = page.getByTestId("clock-alignment");
+    assert.match(await adjusted.innerText(), /-1000 ± 9 毫秒/);
+    await loc("#language").selectOption("en");
+    assert.match(await adjusted.innerText(), /-1000 ± 9 ms from 2 measurements/);
+    await loc("#language").selectOption("zh-CN");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: ".tmp/mobile.png", fullPage: true });
     assert.equal(
