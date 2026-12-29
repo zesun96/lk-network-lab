@@ -45,6 +45,7 @@ export const titles = labels({
   "Path change and UDP rebinding": "Path change and UDP rebinding",
   "SDK full reconnect": "SDK full reconnect",
   "Observed network": "Observed network",
+  "Observed group": "Observed group",
 });
 export const title = (name) =>
   Object.hasOwn(titles, name) ? titles[name] : name;

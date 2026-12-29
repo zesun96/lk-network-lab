@@ -13,6 +13,7 @@ import {
 import { networkAt, preview, timeline } from "./diagram.js";
 import { editor } from "./editor.js";
 import { SceneLibrary } from "./library.js";
+import { CaseLibrary } from "./cases.js";
 import { reference, renderReport, renderComparison } from "./results.js";
 
 let catalog,
@@ -57,9 +58,21 @@ function historyList() {
         .join("")
     : `<p class="sub">${tr("No completed runs yet")}</p>`;
 }
+const incidents = new CaseLibrary({
+  edit: (snapshot) => {
+    if (!library.canReplace()) return;
+    trace = null;
+    displayPlan(snapshot, 0, { dirty: true });
+  },
+  started: (current) => {
+    job = current;
+    lastBatch = "";
+    showStatus();
+  },
+});
 function setTab(tab) {
   currentTab = tab;
-  for (const k of ["edit", "report", "compare"]) {
+  for (const k of ["edit", "report", "compare", "cases"]) {
     $(k).hidden = k !== tab;
     $("tab-" + k).classList.toggle("active", tab === k);
   }
@@ -68,6 +81,10 @@ function setTab(tab) {
   $("json").disabled = !plan;
   if (tab === "report") renderReport(report);
   if (tab === "compare") renderComparison(report, runs).catch(notify);
+  if (tab === "cases")
+    incidents
+      .show(plan, catalog.builds, job, runs, report?.caseId)
+      .catch(notify);
 }
 function displayPlan(
   next,
@@ -109,6 +126,7 @@ function renderPlan(record, focus) {
  <label class="check"><input type="checkbox" id="rate" ${trace.options.estimateRate ? "checked" : ""}>${tr(" Limit throughput to the estimated bandwidth")}</label>
  <label class="check"><input type="checkbox" id="handoff" ${trace.options.handoffs ? "checked" : ""}>${tr(" Switch route and port on Wi-Fi / cellular handoff")}</label>
  <label class="check">${tr("Sample interval")}<select id="step">${[0, 250, 500, 1000, 2000, 5000].map((v) => `<option value="${v}" ${v === (trace.options.stepMs || 0) ? "selected" : ""}>${v ? v + " ms" : tr("Auto")}</option>`).join("")}</select></label>
+ ${trace.trace.format === "lk-traces-v1" ? `<label class="check">${tr("Shared link")} <select id="shared-kbps">${[0, 512, 1024, 2048, 4096, 8192].map((v) => `<option value="${v}" ${v === (trace.sharedKbps || 0) ? "selected" : ""}>${v ? v + " kbit/s" : tr("Independent paths")}</option>`).join("")}</select></label>` : ""}
  <button id="fit">${tr("Refit")}</button><button id="download-trace">${tr("Download trace")}</button>
  <p class="sub">${tr("One-way delay is estimated as half the RTT. Jitter comes from the receiver. Optional outages use the first half of each reconnect interval. Refitting replaces your edits.")}</p></div>`
       : "");
@@ -152,20 +170,24 @@ function edit(kind, index) {
 async function fit() {
   let measured;
   try {
-    measured = await api("derive", trace);
+    measured = await api(
+      trace.trace.format === "lk-traces-v1" ? "derive-group" : "derive",
+      trace,
+    );
   } catch (e) {
     if (!e.message.includes("no usable measurements")) throw e;
     // A log-only reconnect requires the user to opt in before inferring a fault.
     if (
       !trace.options.estimateInterruptions &&
-      trace.trace.rows.some((x) =>
-        [
-          "reconnecting",
-          "signalReconnecting",
-          "resume_start",
-          "full_reconnect",
-          "ws_reconnect",
-        ].includes(x.kind),
+      (trace.trace.rows || trace.trace.traces.flatMap((t) => t.rows)).some(
+        (x) =>
+          [
+            "reconnecting",
+            "signalReconnecting",
+            "resume_start",
+            "full_reconnect",
+            "ws_reconnect",
+          ].includes(x.kind),
       )
     ) {
       showInferenceChoice();
@@ -256,6 +278,7 @@ async function update(initial = false) {
     runs = data.history || [];
     job = data.job || {};
     showStatus();
+    if (currentTab === "cases") incidents.update(job, runs);
     if (changed || initial) historyList();
     if (!job.active && job.id && job.id === lastBatch) {
       lastBatch = "";
@@ -306,7 +329,14 @@ function changeLanguage() {
   const preset = $("presets").querySelector(".active")?.dataset.preset;
   const at = Number($("seek").value);
   const needsInference = !!$("try-infer");
-  const controls = ["estimate", "rate", "handoff", "step", "observed-peer"]
+  const controls = [
+    "estimate",
+    "rate",
+    "handoff",
+    "step",
+    "observed-peer",
+    "shared-kbps",
+  ]
     .map((id) => $(id))
     .filter(Boolean);
   const selectedRuns = new Set(
@@ -321,6 +351,7 @@ function changeLanguage() {
   if (needsInference) showInferenceChoice();
   showStatus();
   if (currentTab === "report") renderReport(report);
+  if (currentTab === "cases") incidents.translate();
   if (currentTab === "compare")
     renderComparison(report, runs, selectedRuns).catch(notify);
   for (const old of controls) {
@@ -361,6 +392,7 @@ $("devices").href = physicalURL("devices.html");
 async function init() {
   $("return").hidden = !location.pathname.startsWith("/lab/");
   catalog = await api("catalog");
+  $("tab-cases").hidden = !catalog.cases;
   $("pve").hidden = $("send-pve").hidden = !catalog.pve;
   $("pve").href = physicalURL("pve/physical.html");
   $("builds").textContent = catalog.builds
@@ -374,7 +406,8 @@ async function init() {
   const cached = sessionStorage.getItem("lk-trace-v1");
   const match = location.hash.match(/^#run-([a-f0-9]{16})$/);
   const saved = location.hash.match(/^#scenario-([a-f0-9]{16})$/);
-  if (job.active && !cached && !match && !saved) {
+  const incident = location.hash.match(/^#case-([a-f0-9]{16})$/);
+  if (job.active && !cached && !match && !saved && !incident) {
     const active = await api("active/" + job.id).catch(() => null);
     if (active) {
       lastBatch = job.id;
@@ -386,7 +419,8 @@ async function init() {
     await loadTrace(JSON.parse(cached));
     sessionStorage.removeItem("lk-trace-v1");
     history.replaceState(null, "", location.pathname);
-  } else if (saved) await library.open(saved[1]);
+  } else if (incident && catalog.cases) setTab("cases");
+  else if (saved) await library.open(saved[1]);
   else if (match) await openRun(match[1]);
   else if (runs[0]) await openRun(runs[0].id, false);
 }
@@ -515,6 +549,7 @@ document.addEventListener(
         break;
       case "fit":
         if (!library.canReplace()) break;
+        if ($("shared-kbps")) trace.sharedKbps = Number($("shared-kbps").value);
         trace.options = {
           estimateInterruptions: $("estimate").checked,
           estimateRate: $("rate").checked,
@@ -565,7 +600,8 @@ $("upload").onchange = guard(async (e) => {
   if (!f || !library.canReplace()) return;
   if (f.size > 48 * 1024 * 1024) throw Error(tr("File exceeds 48 MiB."));
   const data = JSON.parse(await f.text());
-  if (data.format === "lk-trace-v1") await loadTrace(data);
+  if (["lk-trace-v1", "lk-traces-v1"].includes(data.format))
+    await loadTrace(data);
   else {
     const raw = data.scenario || data;
     if (raw.version !== 1 || !Array.isArray(raw.peers))

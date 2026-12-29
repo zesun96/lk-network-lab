@@ -4,6 +4,8 @@
 
 Use the [QA portal](qa.md) for real testers, larger rooms, background publishers and Linux kernel experiments. This guide covers the standalone browser runner.
 
+See [Regression cases](cases.md) to replay an aligned capture, pin a threshold and compare builds.
+
 ## Language
 
 The first visit opens in English. Choose **简体中文** or **English** in the header. A language change keeps edits, the current timeline position and active experiments intact. User-defined scenario names, IDs and raw logs stay as supplied. The lab and Observer share the browser preference when both use the same origin. Use `/lab/?lang=zh-CN` or `/lab/?lang=en` for a link with an explicit language. For a standalone lab use `/?lang=zh-CN` or `/?lang=en`.

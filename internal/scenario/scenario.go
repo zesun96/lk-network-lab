@@ -66,6 +66,7 @@ type Mark struct {
 
 // Reference records measured evidence. These values never force SDK events.
 type Reference struct {
+	GroupSize     int    `json:"groupSize,omitempty"`
 	Step          int    `json:"stepMs,omitempty"`
 	Handoffs      int    `json:"handoffs,omitempty"`
 	Lead          int    `json:"leadMs"`
@@ -147,6 +148,9 @@ func (p Plan) Validate() error {
 		return errors.New("too many delivery timestamps for one plan")
 	}
 	if r := p.Reference; r != nil {
+		if r.GroupSize != 0 && r.GroupSize != 2 && r.GroupSize != 3 {
+			return errors.New("invalid reference group size")
+		}
 		if r.Step < 0 || r.Step > 5000 || r.Handoffs < 0 || r.Handoffs > MaxChanges || r.Duration < 1 || r.Duration > MaxDuration || r.Lead < 0 || r.Lead > p.Duration-r.Duration || len(r.Marks) > 512 || r.MissingMs < 0 || r.MissingMs > r.Duration || r.Points < 0 || r.Points > 12000 || r.HighRate < 0 || r.HighRate > r.Points || r.PeakLoss < 0 || r.PeakLoss > 100 || r.PeakRTT < 0 || r.PeakJitter < 0 || r.MaxFreeze < 0 || r.Recovery < 0 || r.Reconnects < 0 || r.Inferred < 0 || r.ExplicitOutages < 0 {
 			return errors.New("invalid reference or scenario shorter than capture")
 		}

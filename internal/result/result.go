@@ -66,6 +66,7 @@ type Change struct {
 	Rebound int `json:"rebound,omitempty"`
 }
 type Run struct {
+	CaseID      string              `json:"caseId,omitempty"`
 	Truncated   bool                `json:"truncated,omitempty"`
 	ID          string              `json:"id"`
 	Revision    string              `json:"revision,omitempty"`

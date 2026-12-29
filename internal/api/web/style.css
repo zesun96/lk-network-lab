@@ -18,6 +18,55 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
+#cases .case-panel {
+  padding: 20px;
+}
+#cases .case-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-block: 16px;
+}
+#cases .case-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 100%;
+}
+#cases #case-ab-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 9px;
+}
+#cases #case-title,
+#cases #case-id {
+  width: min(280px, 100%);
+}
+#cases input[type="number"] {
+  width: 94px;
+}
+#cases h2 {
+  margin-block: 8px;
+}
+#cases .case-scroll {
+  overflow-x: auto;
+  margin-block: 12px 20px;
+}
+#cases .case-scroll td {
+  white-space: nowrap;
+}
+#cases .case-clear {
+  color: var(--blue);
+}
+#cases .case-reproduced,
+#cases .case-failed {
+  color: var(--red);
+}
+#cases .case-insufficient {
+  color: var(--orange);
+}
 * {
   box-sizing: border-box;
 }

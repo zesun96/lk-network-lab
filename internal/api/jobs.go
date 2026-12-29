@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"lk-network-lab/internal/cases"
 	"lk-network-lab/internal/library"
 	"lk-network-lab/internal/physical"
 	"lk-network-lab/internal/result"
@@ -24,6 +25,7 @@ type Request struct {
 }
 type Job struct {
 	runner.Progress
+	CaseID      string   `json:"caseId,omitempty"`
 	ID          string   `json:"id"`
 	Start       int64    `json:"start"`
 	Name        string   `json:"name"`
@@ -47,6 +49,7 @@ type Jobs struct {
 	builds     []runner.Build
 	history    *result.History
 	scenarios  *library.Store
+	cases      *cases.Store
 	cancel     context.CancelFunc
 	done       chan struct{}
 	closed     bool
@@ -69,6 +72,24 @@ func (j *Jobs) copy() Job {
 	return out
 }
 func (j *Jobs) Start(req Request) (Job, error) {
+	return j.start(req, "", "")
+}
+
+func (j *Jobs) start(req Request, caseID, fingerprint string) (Job, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	var incident cases.Record
+	if caseID != "" {
+		if j.cases == nil {
+			return Job{}, cases.ErrConflict
+		}
+		var err error
+		incident, err = j.cases.Get(caseID)
+		if err != nil || incident.Fingerprint != fingerprint {
+			return Job{}, cases.ErrConflict
+		}
+		req.Plan = incident.Plan
+	}
 	if err := req.Plan.Validate(); err != nil {
 		return Job{}, err
 	}
@@ -82,8 +103,6 @@ func (j *Jobs) Start(req Request) (Job, error) {
 	if len(j.builds) < n {
 		return Job{}, errors.New("requested build is not configured")
 	}
-	j.mu.Lock()
-	defer j.mu.Unlock()
 	if j.closed || j.job.Active {
 		return Job{}, ErrBusy
 	}
@@ -94,10 +113,11 @@ func (j *Jobs) Start(req Request) (Job, error) {
 	j.activePlan = &req.Plan
 	j.done = make(chan struct{})
 	j.job = Job{ID: hex.EncodeToString(id[:]), Start: time.Now().UnixMilli(), Name: req.Plan.Name, Duration: req.Plan.Duration, Fingerprint: req.Plan.Fingerprint(), Total: req.Repeat * n, Active: true, Runs: []string{}, Progress: runner.Progress{Phase: "queued"}}
-	go j.loop(ctx, req, j.builds[:n])
+	j.job.CaseID = caseID
+	go j.loop(ctx, req, j.builds[:n], incident)
 	return j.copy(), nil
 }
-func (j *Jobs) loop(ctx context.Context, req Request, builds []runner.Build) {
+func (j *Jobs) loop(ctx context.Context, req Request, builds []runner.Build, incident cases.Record) {
 	var err error
 	defer func() {
 		j.mu.Lock()
@@ -124,18 +144,42 @@ func (j *Jobs) loop(ctx context.Context, req Request, builds []runner.Build) {
 			j.mu.Lock()
 			j.job.Build = b.Name
 			j.job.Index++
+			attempt := cases.Trial{Job: j.job.ID, Attempt: j.job.Index, Build: b.Name, Revision: b.Revision, At: time.Now().UnixMilli(), Verdict: "running"}
 			j.job.Progress = runner.Progress{Phase: "starting"}
 			j.mu.Unlock()
+			if incident.ID != "" {
+				if err = j.cases.Record(incident.ID, attempt); err != nil {
+					return
+				}
+			}
 			var run *result.Run
 			run, err = j.run(ctx, b, req.Plan, func(progress runner.Progress) {
 				j.mu.Lock()
 				j.job.Progress = progress
 				j.mu.Unlock()
 			})
-			if err != nil || ctx.Err() != nil {
-				return
+			if err == nil && run == nil {
+				err = errors.New("missing experiment report")
 			}
-			if err = j.history.Save(run); err != nil {
+			if err == nil && ctx.Err() == nil {
+				run.CaseID = incident.ID
+				err = j.history.Save(run)
+				if err == nil && incident.ID != "" {
+					attempt = incident.Evaluate(attempt, run)
+				}
+			}
+			if incident.ID != "" {
+				if attempt.Verdict == "running" {
+					attempt.Verdict = "failed"
+					if ctx.Err() != nil {
+						attempt.Verdict = "cancelled"
+					}
+				}
+				if writeError := j.cases.Record(incident.ID, attempt); writeError != nil {
+					err = errors.Join(err, writeError)
+				}
+			}
+			if err != nil || attempt.Verdict == "cancelled" || ctx.Err() != nil {
 				return
 			}
 			j.mu.Lock()

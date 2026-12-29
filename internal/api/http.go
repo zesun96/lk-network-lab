@@ -41,6 +41,7 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 func (j *Jobs) Handler(local, public string) http.Handler {
 	mux := http.NewServeMux()
 	j.scenarioRoutes(mux)
+	j.caseRoutes(mux)
 	physicalRoutes(mux, j.physical)
 	mux.HandleFunc("GET /ui/language.js", ui.ServeJS)
 	mux.HandleFunc("GET /ui/lab.js", ui.ServeJS)
@@ -69,7 +70,7 @@ func (j *Jobs) Handler(local, public string) http.Handler {
 		for _, b := range j.builds {
 			builds = append(builds, map[string]string{"name": b.Name, "revision": b.Revision})
 		}
-		send(w, 200, map[string]any{"pve": j.virtual != nil, "presets": scenario.Presets(), "builds": builds, "blank": scenario.Base("新场景", 30000)})
+		send(w, 200, map[string]any{"cases": j.cases != nil, "pve": j.virtual != nil, "presets": scenario.Presets(), "builds": builds, "blank": scenario.Base("新场景", 30000)})
 	})
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		job := j.status()
@@ -151,6 +152,22 @@ func (j *Jobs) Handler(local, public string) http.Handler {
 			return
 		}
 		send(w, 200, groups)
+	})
+	mux.HandleFunc("POST /api/derive-group", func(w http.ResponseWriter, r *http.Request) {
+		var q struct {
+			Trace      replay.Group   `json:"trace"`
+			Options    replay.Options `json:"options"`
+			SharedKbps int            `json:"sharedKbps"`
+		}
+		if !read(w, r, &q) {
+			return
+		}
+		plan, err := replay.DeriveGroup(q.Trace, q.Options, q.SharedKbps)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		send(w, 200, plan)
 	})
 	mux.HandleFunc("POST /api/derive", func(w http.ResponseWriter, r *http.Request) {
 		var q struct {

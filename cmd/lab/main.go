@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"lk-network-lab/internal/api"
+	"lk-network-lab/internal/cases"
 	"lk-network-lab/internal/library"
 	"lk-network-lab/internal/physical"
 	"lk-network-lab/internal/replay"
@@ -204,7 +205,8 @@ func derive(f *flag.FlagSet, args []string) error {
 	f.StringVar(&sel.Peer, "peer", "", "Participant SID for JSONL, or peer ID for trial JSON")
 	f.Int64Var(&sel.From, "from", 0, "JSONL window start in Unix milliseconds")
 	f.Int64Var(&sel.To, "to", 0, "Exclusive JSONL window end in Unix milliseconds")
-	input := f.String("in", "", "Observer trace or completed lab report (- for stdin)")
+	input := f.String("in", "", "Observer trace, aligned group or completed lab report (- for stdin)")
+	shared := f.Int("shared-kbps", 0, "Optional per-direction shared capacity for aligned group captures")
 	logs := f.Bool("logs", false, "Read observer and LiveKit JSONL files from positional arguments")
 	out := f.String("out", "-", "Scenario JSON or - for stdout")
 	if err := f.Parse(args); err != nil {
@@ -222,6 +224,22 @@ func derive(f *flag.FlagSet, args []string) error {
 		if json.Unmarshal(data, &kind) != nil {
 			return errors.New("expected trace JSON or trial report")
 		}
+		if kind.Format == "lk-traces-v1" {
+			if *logs || f.NArg() != 0 || sel.Peer != "" || sel.Room != "" || sel.From != 0 || sel.To != 0 {
+				return errors.New("an aligned capture already defines its participants and time window")
+			}
+			var group replay.Group
+			decoder := json.NewDecoder(bytes.NewReader(data))
+			decoder.DisallowUnknownFields()
+			if err = decoder.Decode(&group); err != nil {
+				return errors.New("invalid aligned capture fields")
+			}
+			p, err := replay.DeriveGroup(group, opts, *shared)
+			if err != nil {
+				return err
+			}
+			return save(*out, p)
+		}
 		if kind.Format == "" {
 			run, err := result.Decode(data)
 			if err != nil {
@@ -238,6 +256,9 @@ func derive(f *flag.FlagSet, args []string) error {
 				return errors.New("invalid capture fields")
 			}
 		}
+	}
+	if *shared != 0 {
+		return errors.New("-shared-kbps requires an aligned group capture")
 	}
 	if *logs {
 		if f.NArg() < 1 {
@@ -296,7 +317,7 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 	enrollment := f.String("gateway-dir", os.Getenv("LK_LAB_GATEWAY_DIR"), "Optional private controller enrollment directory for the physical gateway")
 	pve := f.String("pve-gateway-dir", os.Getenv("LK_LAB_PVE_DIR"), "Optional separate PVE controller identity")
 	public := f.String("public-host", "", "Exact Host forwarded by the trusted observer")
-	dir := f.String("state", "state/runs", "Directory for run reports and the scenarios subdirectory")
+	dir := f.String("state", "state/runs", "Directory for run reports, scenarios and regression cases")
 	server := f.String("candidate-sfu", "", "Optional alternate server executable")
 	session := f.String("candidate-session", "", "Optional alternate browser bundle")
 	label := f.String("candidate-name", "candidate", "Alternate build label")
@@ -349,7 +370,11 @@ func serve(ctx context.Context, f *flag.FlagSet, args []string) error {
 		}
 		defer closeGateway()
 	}
-	jobs := api.New(history, scenarios, builds).WithPhysical(ctrl)
+	incidents, err := cases.Open(filepath.Join(*dir, "cases"))
+	if err != nil {
+		return err
+	}
+	jobs := api.New(history, scenarios, builds).WithPhysical(ctrl).WithCases(incidents)
 	if *pve != "" {
 		vc, e := physical.OpenPVE(filepath.Join(*dir, "pve"), *pve, runner.VirtualSFU(b.SFU))
 		if e != nil {

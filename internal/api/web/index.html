@@ -84,6 +84,9 @@
             <button data-i18n id="tab-compare" data-tab="compare">
               Compare runs
             </button>
+            <button data-i18n id="tab-cases" data-tab="cases" hidden>
+              Regression cases
+            </button>
           </div>
           <div class="row tools">
             <button data-i18n id="new-scene">＋ New scenario</button>
@@ -100,6 +103,54 @@
         </div>
         <div id="notice" role="alert" hidden></div>
         <section id="status" aria-live="polite" hidden></section>
+        <section id="cases" hidden>
+          <div class="panel case-panel">
+            <div class="row">
+              <h2 data-i18n>Regression cases</h2>
+              <button id="case-refresh" data-i18n>Refresh</button>
+            </div>
+            <p class="sub" data-i18n>
+              Save the current scenario with one symptom to check on each run.
+            </p>
+            <form class="case-controls" id="case-create">
+              <label data-i18n
+                >Case name<input id="case-title" maxlength="80" required
+              /></label>
+              <label data-i18n
+                >Receiver<select id="case-peer" required></select
+              ></label>
+              <label data-i18n>Symptom<select id="case-metric"></select></label>
+              <label data-i18n
+                >At least<input id="case-limit" type="number" min="1" required
+              /></label>
+              <button class="primary" data-i18n>Save as case</button>
+            </form>
+            <p id="case-source" class="sub"></p>
+          </div>
+          <div class="panel case-panel">
+            <div class="case-controls">
+              <label data-i18n>Saved cases<select id="case-id"></select></label>
+              <label data-i18n
+                >Runs<input
+                  id="case-repeat"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value="1"
+              /></label>
+              <label data-i18n id="case-ab-label"
+                ><input type="checkbox" id="case-ab" />A/B builds</label
+              >
+              <button id="case-run" class="primary" data-i18n>Run case</button>
+              <button id="case-load" data-i18n>Load in editor</button>
+              <button id="case-export" data-i18n>Export case</button>
+              <button id="case-delete" class="danger" data-i18n>
+                Delete case
+              </button>
+            </div>
+            <div id="case-results"></div>
+          </div>
+        </section>
         <div id="edit">
           <div class="hero">
             <div>

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"lk-network-lab/internal/replay"
+	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/scenario"
 )
 
@@ -32,5 +34,29 @@ func TestOfflineWorkflow(t *testing.T) {
 	p, err = load(f, 0)
 	if err != nil || p.Reference.PeakLoss != 10 {
 		t.Fatal(err)
+	}
+}
+
+func TestDeriveAlignedGroup(t *testing.T) {
+	dir := t.TempDir()
+	capture, file := filepath.Join(dir, "group.json"), filepath.Join(dir, "plan.json")
+	measurement := replay.Trace{Format: "lk-trace-v1", Duration: 6000, Rows: []replay.Point{{Row: result.Row{
+		At: 2000, Origin: "client", Kind: "sample", Dir: "down", Duration: 1000, Packets: 90, Lost: 10,
+	}}}}
+	if err := save(capture, replay.Group{Format: "lk-traces-v1", Duration: measurement.Duration, Traces: []replay.Trace{measurement, measurement}}); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"derive", "-in", capture, "-out", file, "-shared-kbps", "2500"}
+	if err := execute(t.Context(), args); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := load(file, 0)
+	if err != nil || len(plan.Peers) != 2 || plan.Links[len(plan.Links)-1].Up.Rate != 2500 {
+		t.Fatalf("plan: %+v, error: %v", plan, err)
+	}
+	for _, opt := range [][]string{{"-logs"}, {"-peer", "one"}, {"-shared-kbps", "60"}} {
+		if err = execute(t.Context(), append(args, opt...)); err == nil {
+			t.Fatal(opt)
+		}
 	}
 }

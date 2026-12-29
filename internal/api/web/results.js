@@ -35,6 +35,7 @@ export function reference(r, q) {
     )
     .join("");
   return `<div class="reference">
+ ${r.groupSize ? `<p>${tr("{n} bidirectional clients in selection order. Reference metrics below are for u1. Timestamps use the same window without clock correction.", { n: Number(r.groupSize) })}</p>` : ""}
  <div class="row"><h2>${tr("Trace details")}</h2><span class="badge">${seconds(r.durationMs)}</span><span class="sub">${tr("Lead-in ")}${seconds(r.leadMs)}${tr(" · Interval ")}${r.stepMs || 1000} ms · ${r.points}${tr(" samples · High-rate samples ")}${r.highRate}${tr(" total")}</span></div>
  <div class="stats">
  ${stat(tr("Peak RTT"), ms(r.peakRtt))}${stat(tr("Peak jitter"), ms(r.peakJitter))}${stat(tr("Peak packet loss"), number(r.peakLoss, 2) + "%")}
@@ -233,7 +234,7 @@ export function renderReport(r) {
  <div class="row"><button id="save-run">${tr("Download report")}</button><button id="load-run" class="primary">${tr("Reload original scenario")}</button></div></div>
  ${warnings ? '<div class="warning">' + warnings + "</div>" : ""}
  <div class="stats panel">${stat(tr("Video at end"), flowing + " / " + recv.length)}${stat(tr("Longest frame gap"), ms(Math.max(...gaps)))}${stat(tr("Injected drops"), number(r.dropped) + tr(" packets"))}${stat(tr("Changes applied"), r.applied.length + " / " + p.timeline.length)}</div>
- ${p.reference ? reference(p.reference, r.quality.viewer) : ""}
+ ${p.reference ? reference(p.reference, p.reference.groupSize ? r.quality.u1 : r.quality.viewer) : ""}
  ${chart(r)}
  ${panel(
    tr("Participant experience"),
