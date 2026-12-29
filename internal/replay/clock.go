@@ -38,7 +38,7 @@ func alignClient(rows []Point, duration int64) (scenario.ClockAlignment, error) 
 		lo = max(lo, shift-u-padding)
 		hi = min(hi, shift+u+padding)
 		if lo > hi {
-			return out, errors.New("clock measurements disagree; export a shorter stable interval")
+			return out, errors.New("clock measurements disagree across this interval. Try a shorter stable window")
 		}
 		// Replayed or duplicated observations do not improve coverage.
 		if first < 0 {
@@ -69,7 +69,7 @@ func alignClient(rows []Point, duration int64) (scenario.ClockAlignment, error) 
 		}
 		at := rows[i].At + out.Shift
 		if at < 0 || at > duration {
-			return out, errors.New("clock correction moves events outside the capture; export a wider window")
+			return out, errors.New("clock correction moves events outside the capture. Try a wider window")
 		}
 		rows[i].At = at
 	}

@@ -309,8 +309,11 @@ async function main() {
     });
     await loc("#capture .reference").waitFor();
     await loc("#align-clocks").check();
+    await loc("#step").selectOption("250");
     await click("#fit");
     await page.getByText(/每位参与者至少需要两次独立校时/).waitFor();
+    assert.equal(await loc("#align-clocks").isChecked(), false);
+    assert.equal(await loc("#step").inputValue(), "0");
     assert.equal(await page.getByTestId("clock-alignment").count(), 0);
     const timed = structuredClone(fixture);
     for (const at of [1200, 7200])
@@ -329,6 +332,30 @@ async function main() {
     await page.getByText(/已将 WebRTC 估计带宽/).waitFor();
     const adjusted = page.getByTestId("clock-alignment");
     assert.match(await adjusted.innerText(), /-1000 ± 9 毫秒/);
+    // Hold a completed older response until the newer fit is visible.
+    let release;
+    const pending = new Promise((done) => { release = done; });
+    await page.route("**/api/derive", async (route) => {
+      if (route.request().postDataJSON().options.stepMs !== 250)
+        return route.continue();
+      const response = await route.fetch();
+      await pending;
+      await route.fulfill({ response });
+    });
+    const delayed = page.waitForResponse((r) =>
+      r.url().endsWith("/api/derive") && r.request().postDataJSON().options.stepMs === 250);
+    await loc("#step").selectOption("250");
+    await click("#fit");
+    await loc("#step").selectOption("500");
+    await click("#fit");
+    await loc("#capture .reference .sub").filter({ hasText: "500 ms" }).first().waitFor();
+    release();
+    await (await delayed).finished();
+    await page.evaluate(() => new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.unroute("**/api/derive");
+    assert.equal(await loc("#step").inputValue(), "500");
+    assert.match(await loc("#capture .reference").innerText(), /500 ms/);
     await loc("#language").selectOption("en");
     assert.match(await adjusted.innerText(), /-1000 ± 9 ms from 2 measurements/);
     await loc("#language").selectOption("zh-CN");

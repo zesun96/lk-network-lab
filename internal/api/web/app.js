@@ -168,19 +168,23 @@ function edit(kind, index) {
     !!target,
   );
 }
-async function fit() {
+let fitRequest = 0;
+async function fit(candidate) {
+  const request = ++fitRequest, previous = trace, priorPlan = plan;
+  const stale = () => request !== fitRequest || previous !== trace || priorPlan !== plan;
   let measured;
   try {
     measured = await api(
-      trace.trace.format === "lk-traces-v1" ? "derive-group" : "derive",
-      trace,
+      candidate.trace.format === "lk-traces-v1" ? "derive-group" : "derive",
+      candidate,
     );
   } catch (e) {
+    if (stale()) return;
     if (!e.message.includes("no usable measurements")) throw e;
     // A log-only reconnect requires the user to opt in before inferring a fault.
     if (
-      !trace.options.estimateInterruptions &&
-      (trace.trace.rows || trace.trace.traces.flatMap((t) => t.rows)).some(
+      !candidate.options.estimateInterruptions &&
+      (candidate.trace.rows || candidate.trace.traces.flatMap((t) => t.rows)).some(
         (x) =>
           [
             "reconnecting",
@@ -191,6 +195,7 @@ async function fit() {
           ].includes(x.kind),
       )
     ) {
+      trace = candidate;
       showInferenceChoice();
       setTab("edit");
       return;
@@ -201,6 +206,8 @@ async function fit() {
       ),
     );
   }
+  if (stale()) return;
+  trace = candidate;
   displayPlan(
     measured,
     measured.timeline.find(
@@ -213,15 +220,8 @@ async function fit() {
     )?.atMs,
   );
 }
-async function loadTrace(data) {
-  const last = trace;
-  trace = { trace: data, options: {} };
-  try {
-    await fit();
-  } catch (e) {
-    trace = last;
-    throw e;
-  }
+function loadTrace(data) {
+  return fit({ trace: data, options: {} });
 }
 async function openRun(id, focus = true) {
   const token = ++opening;
@@ -546,21 +546,28 @@ document.addEventListener(
         });
         break;
       case "try-infer":
-        trace.options.estimateInterruptions = true;
-        await fit();
+        await fit({ ...trace, options: { ...trace.options, estimateInterruptions: true } });
         break;
-      case "fit":
+      case "fit": {
         if (!library.canReplace()) break;
-        if ($("shared-kbps")) trace.sharedKbps = Number($("shared-kbps").value);
-        trace.options = {
+        const candidate = { ...trace };
+        if ($("shared-kbps")) candidate.sharedKbps = Number($("shared-kbps").value);
+        candidate.options = {
           estimateInterruptions: $("estimate").checked,
           estimateRate: $("rate").checked,
           handoffs: $("handoff").checked,
           alignClocks: $("align-clocks").checked,
           stepMs: Number($("step").value),
         };
-        await fit();
+        try {
+          await fit(candidate);
+        } catch (e) {
+          // Match the controls to the plan still on screen after a rejected fit.
+          renderPlan(library.current, Number($("seek").value));
+          throw e;
+        }
         break;
+      }
       case "run": {
         if (!$("repeat").reportValidity() || !$("repeat").value)
           throw Error(tr("Enter a whole number of runs between 1 and 20."));
