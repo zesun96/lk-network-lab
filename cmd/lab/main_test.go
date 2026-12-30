@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,6 +10,32 @@ import (
 	"lk-network-lab/internal/result"
 	"lk-network-lab/internal/scenario"
 )
+
+func TestMeshTrace(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "mesh-trace.json")
+	run := func(flags ...string) error {
+		return execute(t.Context(), append([]string{"mesh-trace", "-out", file}, flags...))
+	}
+	for _, args := range [][]string{{}, {"-primary", "wifi", "-backup", "wifi"}, {"-primary", "missing"}, {"-primary", "wifi", "trailing"}} {
+		if run(args...) == nil {
+			t.Fatal("invalid trace selection", args)
+		}
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatalf("invalid export created file: %v", err)
+	}
+	if err := run("-primary", "wifi", "-backup", "studio"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trace scenario.InterconnectTrace
+	if err := json.Unmarshal(data, &trace); err != nil || len(trace.Timeline) != 3 || trace.Timeline[0].Down.Loss != 3 {
+		t.Fatal(trace, err)
+	}
+}
 
 func TestOfflineWorkflow(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "plan.json")

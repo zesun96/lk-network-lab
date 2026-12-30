@@ -8,6 +8,25 @@ import (
 	"lk-network-lab/internal/scenario"
 )
 
+func TestInterconnectExport(t *testing.T) {
+	_, h := fixture(t)
+	const url = "/api/mesh-trace"
+	p := scenario.Presets()[0]
+	body := map[string]any{"scenario": p, "primary": "wifi", "backup": "studio"}
+	var trace scenario.InterconnectTrace
+	raw := call(t, h, "POST", url, body, 200)
+	if err := json.Unmarshal([]byte(raw), &trace); err != nil || len(trace.Timeline) != 3 || trace.Timeline[1].Down.Rate != 400 {
+		t.Fatal(raw, err)
+	}
+	body["primary"] = "studio"
+	call(t, h, "POST", url, body, 400)
+	body["primary"] = "absent"
+	call(t, h, "POST", url, body, 400)
+	body["primary"] = "wifi"
+	body["command"] = "ignored"
+	call(t, h, "POST", url, body, 400)
+}
+
 func TestScenarioRoutes(t *testing.T) {
 	_, h := fixture(t)
 	const path = "/api/scenarios"

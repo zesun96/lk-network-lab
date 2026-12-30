@@ -98,6 +98,7 @@
               hidden
             />
             <button data-i18n id="export">Export scenario</button>
+            <button data-i18n id="mesh-export">Cluster trace</button>
             <button data-i18n id="json">Edit JSON</button>
           </div>
         </div>
@@ -258,6 +259,25 @@
         </footer>
       </main>
     </div>
+    <dialog id="mesh-dialog" aria-labelledby="mesh-heading">
+      <form id="mesh-form">
+        <div class="panel-head"><h2 data-i18n id="mesh-heading">Export for lk-mesh</h2></div>
+        <div class="scene-body">
+          <p class="sub" data-i18n>Replay these links between two regions in an isolated cluster. Downloading a trace leaves the live network unchanged.</p>
+          <div class="grid">
+            <label data-i18n>First path<select required id="mesh-primary"></select></label>
+            <label data-i18n>Second path<select id="mesh-backup"></select></label>
+          </div>
+          <strong id="mesh-summary" aria-live="polite"></strong>
+          <p class="sub" data-i18n>Downlink runs east to west. Uplink runs west to east. Only media settings on these links are exported. Participant actions, signaling and route changes are excluded.</p>
+          <p class="error" id="mesh-error" role="alert" hidden></p>
+        </div>
+        <div class="row form-actions">
+          <button data-i18n type="button" class="push" id="mesh-cancel">Cancel</button>
+          <button data-i18n type="submit" class="primary" id="mesh-download">Download JSON</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="scene-dialog" aria-labelledby="scene-heading">
       <form id="scene-form">
         <div class="panel-head"><h2 id="scene-heading"></h2></div>

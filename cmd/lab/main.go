@@ -36,6 +36,7 @@ const usage = `Usage: lab COMMAND [flags]
   validate   Check a plan and show its comparison fingerprint
   derive     Fit a plan to a trace, a trial or selected JSONL logs
   slots      Import per-direction packet delivery times into a scenario
+  mesh-trace Export one or two media links for a private lk-mesh test
   run        Run one trial with a preset or -plan path
   compare    Compare JSON results from the same scenario
 
@@ -84,6 +85,27 @@ func execute(ctx context.Context, args []string) error {
 		}
 		fmt.Println(p.Fingerprint())
 		return nil
+	case "mesh-trace":
+		file := flags.String("plan", "", "Scenario JSON or - for stdin")
+		n := flags.Int("preset", 0, "Zero-based preset number when no plan is specified")
+		primary := flags.String("primary", "", "Link for interconnect 1")
+		backup := flags.String("backup", "", "Optional second link for interconnect 2 (default clean)")
+		out := flags.String("out", "-", "Media-only JSON output or - for stdout")
+		if err := flags.Parse(args[1:]); err != nil {
+			return err
+		}
+		if flags.NArg() != 0 {
+			return errors.New("expected flags only")
+		}
+		p, err := load(*file, *n)
+		if err != nil {
+			return err
+		}
+		trace, err := p.Interconnect(*primary, *backup)
+		if err != nil {
+			return err
+		}
+		return save(*out, trace)
 	case "slots":
 		return slots(flags, args[1:])
 	case "derive":

@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "name": "Dual interconnect recovery",
+  "durationMs": 80000,
+  "seed": 42,
+  "peers": [
+    {
+      "id": "sender",
+      "role": "publisher",
+      "path": [
+        "studio"
+      ]
+    },
+    {
+      "id": "viewer",
+      "role": "subscriber",
+      "path": [
+        "wifi"
+      ]
+    },
+    {
+      "id": "other",
+      "role": "subscriber",
+      "path": [
+        "backup"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "studio"
+    },
+    {
+      "id": "wifi"
+    },
+    {
+      "id": "backup"
+    }
+  ],
+  "timeline": [
+    {
+      "atMs": 4000,
+      "link": "wifi",
+      "down": {
+        "delayMs": 65,
+        "jitterMs": 12,
+        "lossPct": 3,
+        "burstPackets": 2
+      }
+    },
+    {
+      "atMs": 10000,
+      "link": "wifi",
+      "down": {
+        "delayMs": 120,
+        "jitterMs": 35,
+        "lossPct": 9,
+        "burstPackets": 4,
+        "kbps": 400,
+        "queueMs": 220
+      }
+    },
+    {
+      "atMs": 17000,
+      "link": "wifi",
+      "down": {}
+    },
+    {
+      "atMs": 20000,
+      "link": "backup",
+      "down": {
+        "delayMs": 42,
+        "jitterMs": 7
+      },
+      "up": {
+        "delayMs": 35,
+        "jitterMs": 5
+      }
+    },
+    {
+      "atMs": 24000,
+      "link": "wifi",
+      "down": {
+        "blocked": true
+      },
+      "up": {
+        "blocked": true
+      }
+    },
+    {
+      "atMs": 39000,
+      "link": "wifi",
+      "down": {},
+      "up": {}
+    },
+    {
+      "atMs": 51000,
+      "link": "backup",
+      "down": {
+        "delayMs": 35,
+        "jitterMs": 5,
+        "reorderPct": 2,
+        "duplicatePct": 1
+      },
+      "up": {}
+    },
+    {
+      "atMs": 55000,
+      "link": "backup",
+      "down": {
+        "blocked": true
+      }
+    },
+    {
+      "atMs": 69000,
+      "link": "backup",
+      "down": {}
+    }
+  ]
+}

@@ -26,6 +26,22 @@ func scenarioError(w http.ResponseWriter, err error) {
 }
 
 func (j *Jobs) scenarioRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/mesh-trace", func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Plan    scenario.Plan `json:"scenario"`
+			Primary string        `json:"primary"`
+			Backup  string        `json:"backup"`
+		}
+		if !read(w, r, &input) {
+			return
+		}
+		trace, err := input.Plan.Interconnect(input.Primary, input.Backup)
+		if err != nil {
+			fail(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		send(w, http.StatusOK, trace)
+	})
 	mux.HandleFunc("GET /api/scenarios", func(w http.ResponseWriter, r *http.Request) {
 		send(w, 200, j.scenarios.List())
 	})

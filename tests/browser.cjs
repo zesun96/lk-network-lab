@@ -125,6 +125,7 @@ async function main() {
       el.dispatchEvent(new Event("input", { bubbles: true }));
     });
     const initialSeek = await loc("#seek").inputValue();
+    await require("./interconnect.cjs")(page);
     const preset = await loc("#presets .active").getAttribute("data-preset");
     for (const width of [390, 980, 1440]) {
       await page.setViewportSize({ width, height: 980 });
@@ -144,6 +145,7 @@ async function main() {
     await page.reload();
     await loc("#map .network").waitFor();
     assert.equal(await loc("#language").inputValue(), "zh-CN");
+    await require("./interconnect.cjs")(page, true);
     await page.screenshot({ path: ".tmp/editor.png" });
     if (!process.env.LAB_URL || process.env.LAB_SCENARIOS === "1")
       await require("./scenarios.cjs")(page, url);

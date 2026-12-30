@@ -110,7 +110,7 @@ export function download(name, data) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
-export async function api(path, data) {
+export async function api(path, data, signal) {
   const response = await fetch(
     "api/" + path,
     data === undefined
@@ -119,6 +119,7 @@ export async function api(path, data) {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-Lab": "1" },
           body: JSON.stringify(data),
+          signal,
         },
   );
   const body = await response.json().catch(() => null);

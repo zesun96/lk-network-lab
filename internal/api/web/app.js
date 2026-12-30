@@ -12,6 +12,7 @@ import {
 } from "./format.js";
 import { networkAt, preview, timeline } from "./diagram.js";
 import { editor } from "./editor.js";
+import { interconnect } from "./interconnect.js";
 import { SceneLibrary } from "./library.js";
 import { CaseLibrary } from "./cases.js";
 import { reference, renderReport, renderComparison } from "./results.js";
@@ -76,8 +77,8 @@ function setTab(tab) {
     $(k).hidden = k !== tab;
     $("tab-" + k).classList.toggle("active", tab === k);
   }
-  for (const id of ["json", "export"]) $(id).hidden = tab !== "edit";
-  $("export").disabled = !plan;
+  for (const id of ["json", "export", "mesh-export"]) $(id).hidden = tab !== "edit";
+  $("export").disabled = $("mesh-export").disabled = !plan;
   $("json").disabled = !plan;
   if (tab === "report") renderReport(report);
   if (tab === "compare") renderComparison(report, runs).catch(notify);
@@ -511,6 +512,9 @@ document.addEventListener(
       case "settings":
       case "json":
         edit(b.id);
+        break;
+      case "mesh-export":
+        interconnect(plan);
         break;
       case "export":
         download("network-scenario.json", plan);

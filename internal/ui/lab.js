@@ -615,6 +615,18 @@ const chinese = {
   "＋ New scenario": "＋ 新增场景",
   "Import trace / scenario": "导入现场 / 场景",
   "Export scenario": "导出场景",
+  "Cluster trace": "级联轨迹",
+  "Export for lk-mesh": "导出到 lk-mesh",
+  "Replay these links between two regions in an isolated cluster. Downloading a trace leaves the live network unchanged.":
+    "在隔离集群中重放两个区域之间的链路条件。下载轨迹不会改变当前网络。",
+  "First path": "链路一",
+  "Second path": "链路二",
+  "Clean link": "正常网络",
+  "{seconds} s · {changes} media changes": "{seconds} 秒 · {changes} 次媒体链路变化",
+  "Downlink runs east to west. Uplink runs west to east. Only media settings on these links are exported. Participant actions, signaling and route changes are excluded.":
+    "下行对应东区到西区，上行对应西区到东区。仅导出所选链路的媒体设置，不含客户端操作、信令和路径切换。",
+  "Choose one primary link and an optional different backup link.": "请选择一条主链路，备选链路需与主链路不同。",
+  "Packet delivery slots cannot be replayed on a cluster link.": "级联链路暂不支持逐包放行时间表。",
   "Edit JSON": "编辑 JSON",
   "Save scenario": "保存场景",
   Duplicate: "拷贝场景",
