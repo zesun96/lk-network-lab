@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "name": "Reserve during dual interconnect failure",
+  "durationMs": 42000,
+  "seed": 93,
+  "peers": [
+    {
+      "id": "sender",
+      "role": "publisher",
+      "path": [
+        "studio"
+      ]
+    },
+    {
+      "id": "viewer",
+      "role": "subscriber",
+      "path": [
+        "wifi"
+      ]
+    },
+    {
+      "id": "other",
+      "role": "subscriber",
+      "path": [
+        "backup"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "studio"
+    },
+    {
+      "id": "wifi"
+    },
+    {
+      "id": "backup"
+    }
+  ],
+  "timeline": [
+    {
+      "atMs": 3000,
+      "link": "wifi",
+      "up": {
+        "delayMs": 55,
+        "jitterMs": 9,
+        "kbps": 64,
+        "queueMs": 180
+      },
+      "down": {
+        "delayMs": 90,
+        "jitterMs": 17,
+        "kbps": 48,
+        "queueMs": 160
+      }
+    },
+    {
+      "atMs": 8000,
+      "link": "wifi",
+      "up": {
+        "blocked": true
+      },
+      "down": {
+        "blocked": true
+      }
+    },
+    {
+      "atMs": 12000,
+      "link": "backup",
+      "up": {
+        "blocked": true
+      },
+      "down": {
+        "blocked": true
+      }
+    },
+    {
+      "atMs": 24000,
+      "link": "wifi",
+      "up": {
+        "delayMs": 20,
+        "jitterMs": 3
+      },
+      "down": {
+        "delayMs": 20,
+        "jitterMs": 3
+      }
+    },
+    {
+      "atMs": 29000,
+      "link": "backup",
+      "up": {},
+      "down": {}
+    },
+    {
+      "atMs": 32000,
+      "link": "wifi",
+      "up": {},
+      "down": {}
+    }
+  ]
+}

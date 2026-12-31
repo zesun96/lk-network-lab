@@ -69,6 +69,41 @@ func TestInterconnectMinimization(t *testing.T) {
 		t.Fatal("invalid plan")
 	}
 }
+func TestReserveInterconnect(t *testing.T) {
+	raw, err := os.ReadFile("../../examples/mesh-reserve.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := Decode(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trace, err := plan.Interconnect("wifi", "backup")
+	if err != nil || trace.Seed != 93 || trace.Duration != 42000 || len(trace.Timeline) != 6 {
+		t.Fatal(trace, err)
+	}
+	// The backup here is the second interconnect on plane A. Plane B
+	// remains outside the trace and serves both viewers throughout.
+	steps := trace.Timeline
+	for i, at := range []int{3000, 8000, 12000, 24000, 29000, 32000} {
+		change := steps[i]
+		if int(change.At) != at || int(change.Path) != []int{1, 1, 2, 1, 2, 1}[i] ||
+			change.Up == nil || change.Down == nil ||
+			change.Up.Block != (i == 1 || i == 2) || change.Up.Block != change.Down.Block {
+			t.Fatal(i, change)
+		}
+	}
+	if steps[0].Up.Rate != 64 || steps[0].Down.Rate != 48 ||
+		steps[3].Up.Delay != 20 || steps[3].Down.Delay != 20 {
+		t.Fatal("missing throttling or gradual recovery")
+	}
+	for _, step := range steps[4:] {
+		if *step.Up != (Profile{}) || *step.Down != (Profile{}) {
+			t.Fatal("link left impaired")
+		}
+	}
+}
+
 func TestInterconnectExample(t *testing.T) {
 	raw, err := os.ReadFile("../../examples/mesh-interconnect.json")
 	if err != nil {

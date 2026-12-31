@@ -27,3 +27,17 @@ go run ./cmd/lab mesh-trace -plan examples/mesh-interconnect.json -primary wifi 
 文件仅含数字、布尔值和固定字段名。`POST /api/mesh-trace` 接受 `scenario`、`primary` 和可选的 `backup`，使用同源请求及 `X-Lab: 1`。返回版本 1 的 `durationMs`、`seed`、两条 `paths` 及 `timeline`。每个时间点有 `atMs`、`path`（1 或 2）和至少一个方向。
 
 较长样例先在第 4、10、17 秒重放预设的下行变化，再给备用链路增加时延。第 24 至 39 秒双向阻断链路一，第 55 至 69 秒只阻断备用链路下行。复核时把队列实际丢包和收包、解码间隔对齐。把客户最后一公里的条件放到服务器之间可以检验类似损伤的影响，不能据此断定故障发生在哪段网络，也无法还原原始报文。
+
+## 双路播放检查
+
+还可以在 Windows 或 Linux 上使用 [42 秒样例](../examples/mesh-reserve.json)。在实验室导入场景并导出级联轨迹，依次选择 `wifi`、`backup`。两条都是主站 A 的跨区链路，独立备用站 B 不应用这份轨迹。第 3 秒开始限速，第 8 秒阻断第一条链路，第 12 至 24 秒两条链路同时阻断。随后分步恢复。
+
+如果两个仓库并排放置，可按 `lk-mesh/docs/cluster-validation.zh-CN.md` 准备 Chrome 和 SDK 后执行
+
+```sh
+go run ./cmd/lab mesh-trace -plan examples/mesh-reserve.json -primary wifi -backup backup -out mesh-reserve-trace.json
+cd ../lk-mesh
+python -B tests/integration/browser_check.py --trace ../lk-network-lab/mesh-reserve-trace.json --out reserve-run
+```
+
+打开 `lk-mesh/reserve-run/index.html`，点击「首次启用备用」。检查两个观看端的音频、视频是否都切到 B，以及网络恢复后双路保护是否恢复。保留 `cluster-replay.jsonl` 和对应轨迹。重跑时换用新的输出目录。回环测试仅对指定的 QUIC 数据报实施损伤，不需要系统流量控制权限。
